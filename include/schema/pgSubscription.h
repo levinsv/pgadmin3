@@ -67,35 +67,14 @@ public:
 	{
 		conninfo = s;
 	}
-	bool GetIsEnabled() const
+	void iSetStrOpt(const wxString &s)
 	{
-		return enabled;
+		opt = s;
 	}
-	void iSetIsEnabled(const bool b)
+	wxString GetStrOpt() const
 	{
-		enabled = b;
+		return opt;
 	}
-	wxString GetIsSyncCommit() const
-	{
-		return subsynccommit;
-	}
-	void iSetIsSyncCommit(const wxString &s)
-	{
-		subsynccommit = s;
-	}
-	wxString GetStrOper() const
-	{
-		wxString s = wxT("");
-		s += wxT("enabled = ")+BoolToStr(GetIsEnabled());
-		s += wxT(", synchronous_commit = ")+ subsynccommit;
-		s += wxT(", slot_name = ");
-		if (slotname.IsEmpty()) s += wxT("NONE");
-			else s += wxT("'")+slotname+wxT("'");
-
-		//s += wxT(", slot_name = ")+ !slotname.IsEmpty() ? wxT("'")+slotname+wxT("'") : wxT("NONE");
-		return s;
-	}
-
 	bool DropObject(wxFrame *frame, ctlTree *browser, bool cascaded);
 	wxString GetSql(ctlTree *browser);
 	pgObject *Refresh(ctlTree *browser, const wxTreeItemId item);
@@ -114,8 +93,7 @@ public:
 	}
 
 private:
-	wxString conninfo,publications,slotname,subname,subsynccommit,servername;
-	bool enabled;
+	wxString conninfo,publications,slotname,subname,servername,opt;
 };
 
 class pgSubscriptionCollection : public pgDatabaseObjCollection

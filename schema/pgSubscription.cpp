@@ -102,10 +102,14 @@ wxString pgSubscription::GetSql(ctlTree *browser)
 		      + wxT("\n\n CREATE SUBSCRIPTION ") + GetName()+wxT("\n");
 	if (!GetServerName().IsEmpty())
 		sql+=L"  SERVER " +(GetServerName())+wxT("\n");
-	if (!GetConnInfo().IsEmpty())
+	else 
+		{
+			if (GetConnInfo()=='*') iSetConnInfo("access denied");
+			if (!GetConnInfo().IsEmpty())
 			  sql+=wxT("  CONNECTION  E") + qtConnString(GetConnInfo())+wxT("\n");
+		}
 	sql+=wxT("  PUBLICATION ") + GetPubStr()+wxT("");
-	sql += wxT("\n  WITH (") + GetStrOper() + wxT(")");
+	sql += wxT("\n  WITH (") + GetStrOpt() + wxT(")");
 	sql += wxT(";\n");
 	}
 	return sql;
@@ -123,7 +127,7 @@ void pgSubscription::ShowTreeDetail(ctlTree *browser, frmMain *form, ctlListView
 		properties->AppendItem(_("Owner"), GetOwner());
 		properties->AppendItem(_("Publications"), GetPubStr());
 		//properties->AppendYesNoItem(_("Relocatable?"), GetIsRelocatable());
-		properties->AppendItem(_("Options"), GetStrOper());
+		properties->AppendItem(_("Options"), GetStrOpt());
 		properties->AppendItem(_("Comment"), firstLineOnly(GetComment()));
 	}
 }
@@ -147,19 +151,65 @@ pgObject *pgSubscriptionFactory::CreateObjects(pgCollection *collection, ctlTree
 	wxString sql;
 	pgSubscription *subscription = 0;
 	//bool superu=collection->GetDatabase()->GetConnection()->IsSuperuser();
-	bool superu = collection->GetServer()->GetSuperUser();
-	//wxString dbname=collection->GetDatabase()->GetConnection()->GetDbOid;
+	bool isaccess=true;
+	if (restriction.IsEmpty()) isaccess=collection->GetDatabase()->ExecuteScalar("select has_table_privilege('pg_subscription','select')::text")=="true";
 	OID db=collection->GetDatabase()->GetConnection()->GetDbOid();
-	if (collection->GetDatabase()->BackendMinimumVersion(19, 0)) {
-		sql = wxT("select  s.oid,s.subname,pg_get_userbyid(s.subowner) AS \"owner\",(select srvname from pg_foreign_server f where f.oid=subserver) srvname, s.subenabled,s.subconninfo,s.subslotname,s.subsynccommit,s.subpublications,obj_description(s.oid,'pg_subscription') as comment  from pg_subscription s where s.subdbid=" )
-		  +NumToStr(db)+ wxT("\n")
-	      + restriction + wxT("\n");
-	} else {
-	sql = wxT("select  oid,subname,pg_get_userbyid(subowner) AS \"owner\",subenabled,subconninfo,subslotname,subsynccommit,subpublications,obj_description(oid,'pg_subscription') as comment from pg_subscription  where subdbid=")
-		  +NumToStr(db)+ wxT("\n")
-	      + restriction + wxT("\n");
+	std::vector<wxString> opts= {   "enabled", "synchronous_commit","binary","streaming"  ,"two_phase","create_slot","disable_on_error","run_as_owner","password_required","origin","failover","retain_dead_tuples","max_retention_duration", "wal_receiver_timeout","slot_name"};
+	std::vector<wxString> defopts= {"t"      ,"off"                ,"f",      "parallel"  ,"f"        ,"t"          ,"f"                ,"f"            ,"t"               ,"any"   ,"f"        ,"f"                ,"0"                     ,"-1"                 ,""};
+	sql=R"(select  s.oid,s.subname,pg_get_userbyid(s.subowner) AS "owner"
+	,s.subenabled enabled
+	,s.subslotname slot_name
+	,s.subsynccommit synchronous_commit
+	,s.subpublications
+	,case when s.subslotname  is null and s.subenabled=false then
+		  false
+		  else
+		  true
+	end create_slot
+	,obj_description(s.oid,'pg_subscription') as comment
+	, case when pg_get_userbyid(s.subowner)=current_user or current_setting('is_superuser')='on' then
+	       s.subconninfo
+		   else
+		   '*'
+	end subconninfo
+	,s.subbinary binary -- pg13
+	,CASE s.substream
+    WHEN 'f' THEN 'off'
+    WHEN 't' THEN 'on'
+    WHEN 'p' THEN 'parallel'
+   END streaming --pg14-15
+	)";
+	if (collection->GetDatabase()->BackendMinimumVersion(15, 0)) {
+		sql+=R"(
+   ,CASE s.subtwophasestate
+   WHEN 'd' THEN 'f'
+   WHEN 'e' THEN 't'
+   WHEN 'p' THEN 't'
+   END two_phase
+   ,s.subdisableonerr disable_on_error
+)";
 	}
-	if (superu) {
+	if (collection->GetDatabase()->BackendMinimumVersion(16, 0)) {
+		sql+=R"(,s.subpasswordrequired password_required
+   		,s.subrunasowner run_as_owner
+		,s.suborigin origin
+		)";
+	}
+	if (collection->GetDatabase()->BackendMinimumVersion(17, 0)) {
+		sql+=R"(,s.subfailover failover
+		)";
+	}
+	if (collection->GetDatabase()->BackendMinimumVersion(19, 0)) {
+		sql+=R"(,s.subretaindeadtuples retain_dead_tuples,(select srvname from pg_foreign_server f where f.oid=s.subserver) srvname
+		,s.submaxretention max_retention_duration
+		,s.subwalrcvtimeout wal_receiver_timeout
+		)";
+	}
+	sql += wxT(" from pg_subscription s where s.subdbid=" )
+		  +NumToStr(db)+ wxT("\n")
+	      + restriction + wxT("\n");
+
+	if (isaccess) {
 		pgSet* subscriptions = collection->GetDatabase()->ExecuteSet(sql);
 
 		if (subscriptions)
@@ -170,21 +220,54 @@ pgObject *pgSubscriptionFactory::CreateObjects(pgCollection *collection, ctlTree
 				tmp = subscriptions->GetVal(wxT("subpublications"));
 				tmp.Replace(wxT("{"), wxT(""));
 				tmp.Replace(wxT("}"), wxT(""));
-
-				subscription = new pgSubscription(subscriptions->GetVal(wxT("subname")));
+				wxString name=subscriptions->GetVal(wxT("subname"));
+				subscription = new pgSubscription(name);
 				subscription->iSetDatabase(collection->GetDatabase());
 				subscription->iSetOid(subscriptions->GetOid(wxT("oid")));
 				subscription->iSetOwner(subscriptions->GetVal(wxT("owner")));
 				subscription->iSetPubStr(tmp);
 				subscription->iSetConnInfo(subscriptions->GetVal(wxT("subconninfo")));
-				subscription->iSetSlotName(subscriptions->GetVal(wxT("subslotname")));
-				//subscription->iSetName(subscriptions->GetVal(wxT("subname"));
-				subscription->iSetIsEnabled(subscriptions->GetBool(wxT("subenabled")));
-				subscription->iSetIsSyncCommit(subscriptions->GetVal(wxT("subsynccommit")));
+				wxString slotname=subscriptions->GetVal(wxT("slot_name"));
+				subscription->iSetSlotName(slotname);
 				subscription->iSetComment(subscriptions->GetVal(wxT("comment")));
-
 				if (collection->GetDatabase()->BackendMinimumVersion(19, 0))
 					subscription->iSetServerName(subscriptions->GetVal(wxT("srvname")));
+				std::map<wxString,wxString> mopts;
+				for(size_t i=0;i<opts.size();i++ ) {
+					const wxString optname=opts[i];
+					wxString val;
+					if (subscriptions->HasColumn(optname)) {
+						val=subscriptions->GetVal(optname);
+						const wxString defval=defopts[i];
+						if (optname=="slot_name") {
+							if (!slotname.IsEmpty())  mopts["slot_name"]="'"+slotname+"'";
+									else  mopts["slot_name"]="NONE";
+							continue;
+						}
+						if (val==defval) continue;
+						wxString qt='\'';
+						if (optname=="max_retention_duration"||optname=="wal_receiver_timeout" )  qt.Clear();
+						if (defval=='f') val="true";
+							else {
+									if (defval=='t') val="false";
+										else val=qt+val+qt;
+							}
+						mopts[optname]=val;
+					}
+				}
+				wxString stropt;
+				int n=0;
+				for(size_t i=0;i<opts.size();i++ ) {
+					const wxString optname=opts[i];
+					wxString val=mopts[optname];
+					if (val.IsEmpty()) continue;
+					if (!stropt.IsEmpty()) stropt+=", ";
+					n++;
+					if (n % 4 == 0) stropt+="\n        ";
+					stropt+=optname+" = "+val;
+					if (optname=="create_slot" && val == "false") { stropt="connect = false, "+stropt; }
+				}
+				if (!stropt.IsEmpty()) subscription->iSetStrOpt(stropt);
 
 				if (browser)
 				{

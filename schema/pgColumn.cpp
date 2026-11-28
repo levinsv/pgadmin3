@@ -741,8 +741,16 @@ pgObject *pgColumnFactory::CreateObjects(pgCollection *coll, ctlTree *browser, c
 			if (database->BackendMinimumVersion(8, 5))
 			{
 				wxString str = columns->GetVal(wxT("attoptions"));
-				if (!str.IsEmpty())
+				if (!str.IsEmpty()) {
 					FillArray(column->GetVariables(), str.Mid(1, str.Length() - 2));
+					// hidden service value with PG 14.25, 15.20, 16.16, 17.12, 18.7, 19
+					for (size_t i=0;i<column->GetVariables().Count();i++) {
+						if (column->GetVariables()[i].StartsWith("pg_attver=")) {
+							column->GetVariables().RemoveAt(i);
+							break;
+						}
+					}
+				}
 			}
 			if (database->BackendMinimumVersion(8, 4))
 				column->iSetAcl(columns->GetVal(wxT("attacl")));
