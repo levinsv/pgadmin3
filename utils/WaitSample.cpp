@@ -26,6 +26,7 @@ region: \"Lock\", #ff0000;\n\
 region: \"Activity\", #9fde72;\n\
 region: \"Client\", #0b6222;\n\
 region: \"BufferPin\", #a4a3a0;\n\
+region: \"Buffer\", #a4a3a0;\n\
 region: \"Client:ClientWrite\", #76bb88;\n\
 region: \"IPC:ArchiveCommand\", #908b3b;\n\
 region: \"IPC:MessageQueueReceive\", #aaae4f;\n\
@@ -88,6 +89,7 @@ region: \"Timeout:PgSleep\", #6ce4c6;\n\
 	def["label"] = c4;
 	//def["autoloadcache_sql"] = true;
 	group.push_back("BufferPin");
+	group.push_back("Buffer");
 	group.push_back("Client");
 	group.push_back("IO");
 	group.push_back("IPC");
@@ -102,8 +104,7 @@ region: \"Timeout:PgSleep\", #6ce4c6;\n\
 	if (!opt.IsNull()) {
 		wait_idx.clear();
 		wxJSONValue r = opt["events"];
-		for (int j = 0; j < r.Size(); j++) {
-			wxJSONValue e = r[j];
+auto add_wait_to_map = [this](wxJSONValue &e) {
 			bool enable = e["enable"].AsBool();
 			wxString c= e["color"].AsString();
 			unsigned long tmp;
@@ -115,7 +116,25 @@ region: \"Timeout:PgSleep\", #6ce4c6;\n\
 			wxString w = e["name"].AsString();
 			wait_idx.emplace(w, tmp);
 			if (!enable) wait_disable.emplace(w,0);
+    };
+
+		for (int j = 0; j < r.Size(); j++) {
+			wxJSONValue e = r[j];
+			add_wait_to_map(e);
 		}
+		// check def change
+		r = def["events"];
+		bool ischange = false;
+		for (int j = 0; j < r.Size(); j++) {
+			wxJSONValue e = r[j];
+			wxString w = e["name"].AsString();
+			if (wait_idx.count(w) == 0) {
+				add_wait_to_map(e);
+				opt["events"].Append(e);
+				ischange=true;
+			}
+		}
+		if(ischange) settings->WriteJsonObect("WaitEvents", opt);
 	}
 	else opt = def;
 	// color gui
