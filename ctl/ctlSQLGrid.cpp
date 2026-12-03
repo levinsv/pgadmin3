@@ -1399,7 +1399,7 @@ void CursorCellRenderer::Draw(wxGrid& grid, wxGridCellAttr& attr, wxDC& dc,
         bool isfirst=true;
         bool isnumber=(hAlign == wxALIGN_RIGHT && len<20 && text.IsNumber());
         // grey out fields if the grid is disabled
-retry:        
+retry:
         if (grid.IsEnabled())
         {
             istruncateLine=text.Right(5)=="(...)";
@@ -1484,7 +1484,14 @@ retry:
                     r.height = lineHeight;
                     if (hAlign == wxALIGN_RIGHT) r.x = rect.x + (rect.width - lineWidth - lineWidthP);
                     if (!(r.y < (rect.y + rect.height))) { r.y = rect.y + rect.height - 5; r.height = 5; }
-                    if (!((r.x < (rect.x + rect.width)))) { r.x = rect.x + rect.width - 5; r.width = 5; }
+                    if (!((r.x < (rect.x + rect.width) ))) 
+                        { r.x = rect.x + rect.width - 5; r.width = 5; } // r.x  outbound
+                        else
+                            if ((r.x+r.width)>=(rect.x + rect.width)) // len select area outbound
+                            {
+                                r.width=rect.width-(r.x-rect.x)-1;
+                            }
+
                     dc.DrawRoundedRectangle(r, 3);
                     break;
                 }
@@ -1492,11 +1499,14 @@ retry:
         }
 
         if (!multiline) {
-            //int textWidth = dc.GetTextExtent(text).GetWidth();
-            #ifdef __WXGTK__
-                // Ellipsize working slow in GTK
-                const wxString& ellipsizedText = text;
-            #else
+                        #ifdef __WXGTK__
+                            // Ellipsize working slow in GTK
+                        if (len>500) {
+                            text=text.Left(500);
+                            len= text.length();
+                        }
+                        #else
+                        #endif
                         wxEllipsizeMode mode(wxELLIPSIZE_END);
                         if (hAlign == wxALIGN_RIGHT) mode = wxELLIPSIZE_START;
                         const wxString& ellipsizedText = wxControl::Ellipsize
@@ -1507,7 +1517,6 @@ retry:
                             rect.GetWidth() - 2,
                             wxELLIPSIZE_FLAGS_NONE
                         );
-            #endif
                         if (ellipsizedText != text) 
                             text = ellipsizedText; // small width
                         else
@@ -1522,7 +1531,6 @@ retry:
                                                 pos = len;
                                                 else
                                                 pos=(int)tmp;
-                                        
                                         int x=rect.GetRight()-1;
                                         int yb=rect.GetTop()+1; //GRID_TEXT_MARGIN
                                         int c=0;
@@ -1548,21 +1556,18 @@ retry:
                                 }
                                 if (isDraw) return;
                             }
-        
         } // this draw one line
-
         grid.DrawTextRectangle(dc, text,
             rect, hAlign, vAlign);
         if (istruncateLine) {
             dc.SetPen(*wxRED_PEN);
             dc.DrawLine(wxPoint(rect.x,rect.y+rect.GetHeight()-2),wxPoint(rect.x+rect.width,rect.y+rect.GetHeight()-2));
-        } 
+        }
 }
 
 CursorCellRenderer::CursorCellRenderer(int thous_pixel_sep,const wxColour color_row_with_nl):wxGridCellStringRenderer() {
     thousands_pixel_sep=thous_pixel_sep;
     clrwithnewline=color_row_with_nl;
-
 }
 wxSize CursorCellRenderer::GetBestSize(wxGrid& grid,
                                              wxGridCellAttr& attr,
