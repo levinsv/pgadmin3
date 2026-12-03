@@ -1410,13 +1410,13 @@ void pgServer::ShowTreeDetail(ctlTree *browser, frmMain *form, ctlListView *prop
 					listp+=qtDbString(val);
                 }
 			if (ar_size==0|| listp.Length()==0) listp="'#no visible params'";
-			wxString sql="select s.name,current_setting(s.name,true) curr, null next,context, 'users' ord from pg_settings s where name in ("+listp+")\n";
+			wxString sql="select s.name,current_setting(s.name,true) AS curr, null AS next,context, 'users' AS ord from pg_settings s where name in ("+listp+")\n";
 			if (GetSuperUser()) {
-					sql+=R"(union all select f.name,current_setting(f.name,true) curr, f.setting next,s.context, 'diff' from pg_file_settings f,pg_settings s where s.name=f.name and 
+					sql+=R"(union all select f.name,current_setting(f.name,true) AS curr, f.setting AS next,s.context, 'diff' from pg_file_settings f,pg_settings s where s.name=f.name and 
 						current_setting(f.name,true)<>f.setting and  f.setting<>s.reset_val
 				)";	
 			}
-			sql+="order by ord";
+			sql+="order by ord,name";
 
 			pgSet *showparam = ExecuteSet(sql);
 			if (showparam)
