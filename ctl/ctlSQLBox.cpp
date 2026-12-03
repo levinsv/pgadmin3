@@ -1846,13 +1846,8 @@ wxString ctlSQLBox::TextToHtml(int start, int end,bool isAddNewLine, const std::
 			frColor[i] = frc;
 	}
 
-	if (isDark()) {
-		bgAddColor="#70702d";
-		bgRemoveColor="#990335";
-	} else {
-		bgAddColor="#ffff00";
-		bgRemoveColor="#ebb1c4";
-	}
+	bgAddColor=getTextParameter("ctlSQLBox","bgaddcolor");
+	bgRemoveColor=getTextParameter("ctlSQLBox","bgremovecolor");
 	int startp = start;
 	wxString prevColor = wxEmptyString;
 	wxString tColor;

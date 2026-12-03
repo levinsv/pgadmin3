@@ -120,24 +120,25 @@ public:
         std::wstring t;
         std::wstring tableline;
         int rline = 1, lline = 1;
-        std::list<Diff>::const_iterator it; // ��������� ��������
-        it = diffs.begin(); // ����������� ��� ������ ������
+        std::list<Diff>::const_iterator it;
+        it = diffs.begin();
         Diff aDiff;
         bool modify = false;
         nstart = 0;
         s_indicHighlight = 20;
-        ctlL->IndicatorSetForeground(s_indicHighlight, wxColour(246, 85, 100));
-        
-        ctlL->IndicatorSetAlpha(s_indicHighlight, 50);
+        wxColour bgdelcolor("#F65564");
+        int alpha=50;
+        if (isDark()) alpha=90;
+        ctlL->IndicatorSetForeground(s_indicHighlight, bgdelcolor);
+        ctlL->IndicatorSetAlpha(s_indicHighlight, alpha);
         ctlL->IndicatorSetStyle(s_indicHighlight, wxSTC_INDIC_ROUNDBOX);
         ctlL->SetIndicatorCurrent(s_indicHighlight);
 
-        //ctlR->IndicatorSetForeground(s_indicHighlight, wxColour(246, 185, 100));
-        ctlR->IndicatorSetForeground(s_indicHighlight, wxColour(246, 85, 100));
-        ctlR->IndicatorSetAlpha(s_indicHighlight, 50);
+        ctlR->IndicatorSetForeground(s_indicHighlight, bgdelcolor);
+        ctlR->IndicatorSetAlpha(s_indicHighlight, alpha);
         ctlR->IndicatorSetStyle(s_indicHighlight, wxSTC_INDIC_ROUNDBOX);
         ctlR->SetIndicatorCurrent(s_indicHighlight);
-        while (it != diffs.end()) // ���� �������� �� ��������� �����
+        while (it != diffs.end())
         {
             aDiff = *it;
             tex = aDiff.text;
@@ -147,7 +148,6 @@ public:
                 if (pos == -1) { t.assign(tex, nstart, tex.length()); nstart = tex.length(); }
                 else { t.assign(tex, nstart, pos - nstart); nstart = pos; }
                 if (t.length() > 0) {
-                    // ��� �� ��� ���� ������
                     if (aDiff.operation == Operation::INSERT) {
                         cur_r += L"<span class=\"differencei\">" + t + L"</span>"; addIndicText(ctlR, t, s_indicHighlight);
                     }
@@ -177,16 +177,12 @@ public:
                         addIndicText(ctlR, t, 0);
                     }
                     else modify = true;
-                    // ���� �� �������� ������� ������ ������� ��� ��� �� ���� ������
                 }
                 else
                 {
-                    // ����� �� �������� \n
                     nstart = pos + 1;
                     ncur_l = std::to_wstring(lline);
                     ncur_l = L""; ncur_r = L"";
-                    //				if (p_ncur_r==ncur_r) { ncur_r=L""; modify=true;}
-                    //				if (p_ncur_l==ncur_l) { ncur_l=L""; modify=true;}
 
                     std::wstring t_cur_l = cur_l;
                     std::wstring t_cur_r = cur_r;

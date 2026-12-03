@@ -1516,13 +1516,35 @@ FunctionPGHelper* GetFunctionPGHelper()
 wxString getTextParameter(const wxString section, const wxString namepar) {
 	wxJSONValue def(wxJSONType::wxJSONTYPE_OBJECT);
 	wxJSONValue opt(wxJSONType::wxJSONTYPE_OBJECT);
-	wxString emp;
-	def[namepar]=emp;
+	wxString emp,name;
+	bool supdark=false;
+auto setdef = [&](const wxString n, const wxString darkcolor, const wxString lightcolor)
+{
+	if (namepar==n) {
+		if (isDark()) emp=darkcolor; else emp=lightcolor;
+		supdark=true;
+	}
+};
+	setdef("bgremovecolor","#990335","#ebb1c4");
+	setdef("bgaddcolor","#70702d","#ffff00");
+	setdef("colorSelectFind","#A09E0D","#ffff00");
+	if (isDark() && supdark) 
+			name=namepar+"dark";
+		else
+			name=namepar;
 	settings->ReloadJsonFileIfNeed();
     settings->ReadJsonObect(section, opt, def);
     if (!opt.IsNull()) { // check
-		emp=opt[namepar].AsString();
-		if (emp!="null") return opt[namepar].AsString();
+		if (opt.HasMember(name)) {
+			emp=opt[name].AsString();
+			if (emp!="null") return opt[name].AsString();
+		} else {
+			if (!emp.IsEmpty()) {
+				opt[name]=emp;
+				settings->WriteJsonObect(section, opt);
+				return emp;
+			}
+		}
 	}
 	return "";
 
