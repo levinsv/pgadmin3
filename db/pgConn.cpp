@@ -549,6 +549,7 @@ bool pgConn::HasFeature(int featureNo, bool forceCheck)
 		features[FEATURE_INITIALIZED] = true;
 
 		wxString sql =
+			wxT("WITH super as (select pg_has_role('pg_read_all_settings','MEMBER') read_all,current_setting('is_superuser')='on' is_super)\n")
 		    wxT("SELECT proname, pronargs, proargtypes[0] AS arg0, proargtypes[1] AS arg1, proargtypes[2] AS arg2\n")
 		    wxT("  FROM pg_proc\n")
 		    wxT("  JOIN pg_namespace n ON n.oid=pronamespace\n")
@@ -557,7 +558,7 @@ bool pgConn::HasFeature(int featureNo, bool forceCheck)
 		    wxT(                  " 'pgstattuple', 'pgstatindex','bt_index_parent_check','slonyversion')\n")
 		    wxT("   AND nspname IN ('pg_catalog', 'public','profile')")
 		    wxT(" union all select current_setting('log_destination'),555,null,null,null")
-			wxT(" union all select current_setting('log_filename'),777,null,null,null")
+			wxT(" union all select case when read_all or is_super then current_setting('log_filename') else '' end,777,null,null,null from super")
 			wxT(" union all select has_table_privilege('pg_shdescription','select')::text,888,null,null,null")
 			wxT(" union all select has_table_privilege('pg_shseclabel','select')::text,999,null,null,null")			
 		    wxT(" union all select setting,666,null,null,null from pg_settings s where s.name='track_commit_timestamp'");
