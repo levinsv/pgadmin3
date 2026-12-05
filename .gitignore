@@ -3,6 +3,7 @@ Debug/*
 x64/Debug/*
 Release/*
 Debug/*
+x64/*
 x64/Release/*.sbr
 x64/Release/*.log
 x64/Release/*.sbr
