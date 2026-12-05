@@ -547,9 +547,15 @@ bool pgConn::HasFeature(int featureNo, bool forceCheck)
 	if (!features[FEATURE_INITIALIZED] || forceCheck)
 	{
 		features[FEATURE_INITIALIZED] = true;
-
-		wxString sql =
-			wxT("WITH super as (select pg_has_role('pg_read_all_settings','MEMBER') read_all,current_setting('is_superuser')='on' is_super)\n")
+		wxString sql;
+		if (BackendMinimumVersion(10,0)) {
+				sql=L"WITH super as (select pg_has_role('pg_read_all_settings','MEMBER') read_all,current_setting('is_superuser')='on' is_super)\n";
+		} else
+		{
+				sql=L"WITH super as (select false read_all,current_setting('is_superuser')='on' is_super)\n";
+		}
+		sql +=
+			wxT("")
 		    wxT("SELECT proname, pronargs, proargtypes[0] AS arg0, proargtypes[1] AS arg1, proargtypes[2] AS arg2\n")
 		    wxT("  FROM pg_proc\n")
 		    wxT("  JOIN pg_namespace n ON n.oid=pronamespace\n")
