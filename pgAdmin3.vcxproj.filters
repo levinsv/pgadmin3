@@ -1714,6 +1714,9 @@
       <Filter>utils</Filter>
     </ClCompile>
     <ClCompile Include="utils\FunctionPGHelper.cpp" />
+    <ClCompile Include="ctl\ctlChat.cpp" />
+    <ClCompile Include="utils\chatclient.cpp" />
+    <ClCompile Include="globalvar.cpp" />
   </ItemGroup>
   <ItemGroup>
     <None Include="agent\module.mk">
@@ -3687,6 +3690,9 @@
     <ClInclude Include="include\frm\menuServerStatus.h">
       <Filter>include\frm</Filter>
     </ClInclude>
+    <ClInclude Include="include\ctl\ctlChat.h" />
+    <ClInclude Include="include\utils\mdhtml.h" />
+    <ClInclude Include="include\utils\chatclient.h" />
   </ItemGroup>
   <ItemGroup>
     <png2c Include="include\images\aggregate-sm.png">
@@ -4625,9 +4631,6 @@
     <png2c Include="include\images\query_rollback.png">
       <Filter>include\images</Filter>
     </png2c>
-    <png2c Include="ex_pscan.png">
-      <Filter>include\images</Filter>
-    </png2c>
     <png2c Include="include\images\ex_gather.png">
       <Filter>include\images</Filter>
     </png2c>
@@ -4654,6 +4657,7 @@
     <png2c Include="include\images\mode_transaction.png">
       <Filter>include\images</Filter>
     </png2c>
+    <png2c Include="include\images\ex_pscan.png" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="pgAdmin3.rc" />
