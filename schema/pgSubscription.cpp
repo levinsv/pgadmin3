@@ -172,13 +172,17 @@ pgObject *pgSubscriptionFactory::CreateObjects(pgCollection *collection, ctlTree
 		   else
 		   '*'
 	end subconninfo
-	,s.subbinary binary -- pg13
-	,CASE s.substream
+	)";
+	if (collection->GetDatabase()->BackendMinimumVersion(14, 0)) {
+		sql+=R"(
+	,s.subbinary AS binary -- pg13
+	,CASE s.substream::char
     WHEN 'f' THEN 'off'
     WHEN 't' THEN 'on'
     WHEN 'p' THEN 'parallel'
    END streaming --pg14-15
-	)";
+)";
+	}
 	if (collection->GetDatabase()->BackendMinimumVersion(15, 0)) {
 		sql+=R"(
    ,CASE s.subtwophasestate
@@ -211,9 +215,9 @@ pgObject *pgSubscriptionFactory::CreateObjects(pgCollection *collection, ctlTree
 
 	if (isaccess) {
 		pgSet* subscriptions = collection->GetDatabase()->ExecuteSet(sql);
-
 		if (subscriptions)
 		{
+			bool isless18=!collection->GetDatabase()->BackendMinimumVersion(18, 0);
 			while (!subscriptions->Eof())
 			{
 				wxString tmp;
@@ -238,7 +242,10 @@ pgObject *pgSubscriptionFactory::CreateObjects(pgCollection *collection, ctlTree
 					wxString val;
 					if (subscriptions->HasColumn(optname)) {
 						val=subscriptions->GetVal(optname);
-						const wxString defval=defopts[i];
+						wxString defval=defopts[i];
+						if (optname=="streaming" && isless18) {
+							defval="off";
+						}
 						if (optname=="slot_name") {
 							if (!slotname.IsEmpty())  mopts["slot_name"]="'"+slotname+"'";
 									else  mopts["slot_name"]="NONE";
