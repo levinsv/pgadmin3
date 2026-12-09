@@ -23,6 +23,7 @@
 #include <wx/fontpicker.h>
 #include <wx/treectrl.h>
 #include <wx/wfstream.h>
+#include <wx/secretstore.h>
 
 // App headers
 #include "frm/frmOptions.h"
