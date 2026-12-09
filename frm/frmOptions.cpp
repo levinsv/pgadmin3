@@ -889,7 +889,7 @@ void frmOptions::OnOK(wxCommandEvent &ev)
 	if (oldvalpass!=newvalpass &&(oldvalpass<2 && newvalpass>0)) {
 		wxString oldv=cbPassStore->GetString(oldvalpass);
 		wxString newv=cbPassStore->GetString(newvalpass);
-		wxMessageDialog msg(this, wxString::Format(_("The password storage strategy has been changed from “%s” to “%s”.\n Do you want to copy passwords from .pgpass to the secret storage?"),oldv,newv), _("The password storage strategy"), wxYES_NO| wxCANCEL | wxICON_EXCLAMATION);
+		wxMessageDialog msg(this, wxString::Format(_("The password storage strategy has been changed from\n\"%s\" to \"%s\".\n Do you want to copy passwords from .pgpass to the secret storage?"),oldv,newv), _("The password storage strategy"), wxYES_NO| wxCANCEL | wxICON_EXCLAMATION);
 		int rez=msg.ShowModal();
 		if(rez == wxID_CANCEL) return;
 		if(rez == wxID_YES)

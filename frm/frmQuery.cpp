@@ -749,13 +749,13 @@ frmQuery::frmQuery(frmMain *form, const wxString &_title, pgConn *_conn, const w
 	adjustSizesTimer = NULL;                      // Timer used to avoid a bug when close outputPane
 
 	// Setup SQL editor notebook NBP_SQLEDTR
-	
+
 	if (model) {
 		sqlNotebook->AddPage(pnlQuery, _("SQL Editor"));
 		sqlNotebook->AddPage(controller->getViewContainer(), _("Graphical Query Builder"));
 		sqlNotebook->SetSelection(0);
 	}
-	
+
 
 	outputPane->AddPage(sqlResult, _("Data Output"));
 	outputPane->AddPage(explainCanvas, _("Explain"));
@@ -779,7 +779,7 @@ frmQuery::frmQuery(frmMain *form, const wxString &_title, pgConn *_conn, const w
 
 	manager.AddPane(outputPane, wxAuiPaneInfo().Name(wxT("outputPane")).Caption(_("Output pane")).Bottom().MinSize(wxSize(200, 100)).BestSize(wxSize(550, 300)));
 	manager.AddPane(scratchPad, wxAuiPaneInfo().Name(wxT("scratchPad")).Caption(_("Scratch pad")).Right().MinSize(wxSize(100, 100)).BestSize(wxSize(250, 200)));
-	if (model) 
+	if (model)
 		manager.AddPane(sqlNotebook, wxAuiPaneInfo().Name(wxT("sqlQuery")).Caption(_("SQL query")).Center().CaptionVisible(false).CloseButton(false).MinSize(wxSize(200, 100)).BestSize(wxSize(350, 200)));
 		else
 		manager.AddPane(pnlQuery, wxAuiPaneInfo().Name(wxT("sqlQuery")).Caption(_("SQL query")).Center().CaptionVisible(false).CloseButton(false).MinSize(wxSize(200, 100)).BestSize(wxSize(350, 200)));
@@ -787,7 +787,7 @@ frmQuery::frmQuery(frmMain *form, const wxString &_title, pgConn *_conn, const w
 	// Now load the layout
 	wxString perspective;
 	settings->Read(wxT("frmQuery/Perspective-") + wxString(FRMQUERY_PERSPECTIVE_VER), &perspective, FRMQUERY_DEFAULT_PERSPECTIVE);
-	if (!wxGetKeyState(WXK_SHIFT)) 
+	if (!wxGetKeyState(WXK_SHIFT))
 		manager.LoadPerspective(perspective, true);
 
 	outputPaneInfo = manager.SavePerspective();
@@ -978,7 +978,7 @@ frmQuery::frmQuery(frmMain *form, const wxString &_title, pgConn *_conn, const w
 		 for (int i = 0; i < (int)sqlQueryBook->GetPageCount(); i++) {
 			 wxString textpage = sqlQueryBook->GetPageText(i);
 			 if (wxNOT_FOUND !=activePage.Index(textpage)) {
-				 wxString prefname=textpage.BeforeFirst('.');			
+				 wxString prefname=textpage.BeforeFirst('.');
 				 if (prefname == prefdb || prefname== prefserv) {
 					 ii = i;
 					 break;
@@ -1978,6 +1978,7 @@ void frmQuery::updateMenu(bool allowUpdateModelSize)
 			canFind = true;
 			canAddFavourite = (sqlQuery->GetLength() > 0) && (settings->GetFavouritesFile().Length() > 0);
 			canManageFavourite = (settings->GetFavouritesFile().Length() > 0);
+
 		}
 		else if (relatesToWindow(wnd, scratchPad))
 		{
@@ -2928,7 +2929,7 @@ void frmQuery::OnCancel(wxCommandEvent &event)
 
 void frmQuery::OnExplain(wxCommandEvent &event)
 {
-	if (!queryMenu->IsEnabled(MNU_EXPLAIN)) return;	
+	if (!queryMenu->IsEnabled(MNU_EXPLAIN)) return;
 	if(sqlNotebook->GetSelection() == 1)
 	{
 		if (!updateFromGqb(true))
@@ -3408,7 +3409,7 @@ void frmQuery::execQuery(const wxString &query, int resultToRetrieve, bool singl
 	// check is query running
 	if (!queryMenu->IsEnabled(MNU_EXECUTE)) return;
 
-	setTools(true);
+
 	queryMenu->Enable(MNU_SAVEHISTORY, true);
 	queryMenu->Enable(MNU_CLEARHISTORY, true);
 
@@ -3448,6 +3449,7 @@ void frmQuery::execQuery(const wxString &query, int resultToRetrieve, bool singl
 		}
 	}
 	//
+	setTools(true);
 	int i=sqlQueryBook->GetSelection();
 	sqlQueryBook->SetPageBitmap(i,CreateBitmap(wxColour(255,0,0)));
 
@@ -4737,7 +4739,7 @@ void frmQuery::OnSqlBookTabRDown (wxAuiNotebookEvent &event) {
 			wxTreeItemId id=mainForm->GetBrowser()->GetSelection();
 			pgObject* obj=mainForm->GetBrowser()->GetObject(id);
 			if (obj && obj->GetServer()) {
-				
+
 				pref=((pgServer *)obj)->GetServer()->GetDescription()+wxT(".nametab");
 			}
 		}
@@ -5037,7 +5039,7 @@ bool frmQuery::SqlBookClose(bool canVeto)
 		if (box != NULL)
 			SqlBookDisconnectPage(box);
 	}
- 	
+
 	return false;
 }
 
