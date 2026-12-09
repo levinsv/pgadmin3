@@ -172,6 +172,7 @@ extern wxString defPath;
 #define pnlMiscLogging          	CTRL_PANEL("pnlMiscLogging")
 #define pnlAI 			         	CTRL_PANEL("pnlAI")
 #define cbRefreshOnClick			CTRL_COMBOBOX("cbRefreshOnClick")
+#define cbPassStore					CTRL_COMBOBOX("cbPassStore")
 #define pickerFontDD                CTRL_FONTPICKER("pickerFontDD")
 #define treeJSON					CTRL_TREEJSON("treeJSON")
 #define txtChatURL			        CTRL_TEXT("txtChatURL")
@@ -339,6 +340,12 @@ frmOptions::frmOptions(frmMain *parent)
 	cbCopyQuote->SetSelection(settings->GetCopyQuoting());
 	cbCopyQuoteChar->SetValue(settings->GetCopyQuoteChar());
 	cbRefreshOnClick->SetSelection(settings->GetRefreshOnClick());
+	cbPassStore->SetSelection(settings->GetStoreTypePass());
+	#if wxUSE_SECRETSTORE
+		cbPassStore->Enable(true);
+	#else
+		cbPassStore->Enable(false);
+	#endif
 
 	wxString copySeparator = settings->GetCopyColSeparator();
 	if (copySeparator == wxT("\t"))
@@ -876,6 +883,52 @@ void frmOptions::OnOK(wxCommandEvent &ev)
 		txtSlonyHelpPath->SetFocus();
 		return;
 	}
+	int oldvalpass=settings->GetStoreTypePass();
+
+	int newvalpass=cbPassStore->GetSelection();
+	if (oldvalpass!=newvalpass &&(oldvalpass<2 && newvalpass>0)) {
+		wxString oldv=cbPassStore->GetString(oldvalpass);
+		wxString newv=cbPassStore->GetString(newvalpass);
+		wxMessageDialog msg(this, wxString::Format(_("The password storage strategy has been changed from “%s” to “%s”.\n Do you want to copy passwords from .pgpass to the secret storage?"),oldv,newv), _("The password storage strategy"), wxYES_NO| wxCANCEL | wxICON_EXCLAMATION);
+		int rez=msg.ShowModal();
+		if(rez == wxID_CANCEL) return;
+		if(rez == wxID_YES)
+		{
+			wxString fname = sysSettings::GetConfigFile(sysSettings::PGPASS);
+			if (wxFile::Exists(fname))
+				{
+					wxUtfFile file(fname, wxFile::read, wxFONTENCODING_SYSTEM);
+					if (file.IsOpened())
+					{
+						wxString before;
+						file.Read(before);
+						wxStringTokenizer lines(before, wxT("\n\r"));
+						int skip=0; int save=0;
+						wxSecretStore store = wxSecretStore::GetDefault();
+						while (lines.HasMoreTokens())
+						{
+							wxString str = lines.GetNextToken();
+							wxArrayString ar=wxSplit(str,':');
+							if (ar.Count()==5 && ar[0]!='*' && ar[1]!='*'&& ar[2]=='*' && ar[3]!='*')
+							{
+								wxString seekStr=ar[0]+':' + ar[1]+':'+ar[2]+':' + ar[3]+':';
+								if ( store.IsOk() )
+								{
+									wxSecretValue secret(ar[4]);
+									if (!store.Save("pgadmin3/"+seekStr, ar[3], secret) )
+											wxLogWarning("Failed to save credentials to the system secret store.");
+										else 
+											save++;
+								}
+							} else skip++;
+						}
+						wxMessageBox(wxString::Format(_("Store %d Ok, skip %d."),save,skip),"Copy passwords",wxICON_EXCLAMATION | wxOK);
+					}
+				}
+		}
+
+	}
+	settings->SetStoreTypePass(newvalpass);
 
 	// Logfile
 	wxString logFile = pickerLogfile->GetPath();
@@ -928,7 +981,6 @@ void frmOptions::OnOK(wxCommandEvent &ev)
 	settings->SetWidthCaretForKeyboardLayout((int)StrToLong(txtWidthCaretKeyboardLayout->GetValue()));
 	
 	settings->SetRefreshOnClick(cbRefreshOnClick->GetSelection());
-
 	wxString copySeparator = cbCopySeparator->GetValue();
 	if (copySeparator == _("Tab"))
 		copySeparator = wxT("\t");

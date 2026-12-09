@@ -908,7 +908,12 @@ public:
 		Read(wxT("GetStoreTypePass"), &i, 0);
 		if ((i>2) || (i<0)) i=0;
 		return i;
-	}	
+	}
+	void SetStoreTypePass(const int newval)
+	{
+		WriteInt(wxT("GetStoreTypePass"), newval);
+	}
+
 	void SetCompareDialogParam(const int newval)
 	{
 		WriteInt(wxT("CompareDialogParam"), newval);
