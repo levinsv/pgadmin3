@@ -887,6 +887,7 @@ void frmOptions::OnOK(wxCommandEvent &ev)
 	int oldvalpass=settings->GetStoreTypePass();
 
 	int newvalpass=cbPassStore->GetSelection();
+	#if wxUSE_SECRETSTORE
 	if (oldvalpass!=newvalpass &&(oldvalpass<2 && newvalpass>0)) {
 		wxString oldv=cbPassStore->GetString(oldvalpass);
 		wxString newv=cbPassStore->GetString(newvalpass);
@@ -930,7 +931,7 @@ void frmOptions::OnOK(wxCommandEvent &ev)
 
 	}
 	settings->SetStoreTypePass(newvalpass);
-
+	#endif
 	// Logfile
 	wxString logFile = pickerLogfile->GetPath();
 	wxLogInfo(wxT("Setting logfile to: %s"), logFile.c_str());
