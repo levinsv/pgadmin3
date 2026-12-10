@@ -1,4 +1,19 @@
 ## Master (current development)
+## Version 1.27.1
+### 2026-12-09: ui: add option "The password storage strategy".
+Добавлена возможность выбирать стратегию хранения паролей в "Options".
+Настройка находятся в узле "Browser".
+При выборе значения содержащего "secret storage" при сохранении
+предлагается выполнить копирование паролей в "secret storage".
+Файл .pgpass в процессе копирования не меняется.
+Пароли сохраняются в защищенном хранилище ОС.
+Если пароли в файле больше не нужны, то их нужно удалить вручную.
+
+### 2026-12-07: optimization store binary files for Windows.
+Собранный файл pgAdmin3.exe теперь храниться в Releases [Last Windows build](releases/tag/last-windows).
+При существенных изменениях новая версия pgAdmin3.exe будет обновляться в pgAdmin3.zip.
+При выпуске номерных версий архив pgAdmin3.zip будет помещаться в Release новой версии.
+
 ### 2026-12-03: ui: optimization for displaying query result cells in Linux GTK,add colors settings.
 Содержимое ячейки усекаются до 500 символов при выводе на экран(если не содержат '\n').
 Ellipsize для содержимого ячейки добавлен.

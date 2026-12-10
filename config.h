@@ -137,7 +137,7 @@
 #define PACKAGE_NAME "pgadmin3"
 
 /* Define to the full name and version of this package. */
-#define PACKAGE_STRING "pgadmin3 1.27.0-dev"
+#define PACKAGE_STRING "pgadmin3 1.27.1-dev"
 
 /* Define to the one symbol short name of this package. */
 #define PACKAGE_TARNAME "pgadmin3"
@@ -146,7 +146,7 @@
 #define PACKAGE_URL ""
 
 /* Define to the version of this package. */
-#define PACKAGE_VERSION "1.27.0-dev"
+#define PACKAGE_VERSION "1.27.1-dev"
 
 /* Define to 1 if you have the ANSI C header files. */
 #define STDC_HEADERS 1

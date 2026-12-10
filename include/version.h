@@ -13,9 +13,9 @@
 #define VERSION_H
 
 // Application Versions
-#define VERSION_STR     wxT("1.27.0 Dev ASUTP support PG18")
-#define VERSION_NUM     1,27,0,0
-#define VERSION_PACKAGE 1.27.0-dev
+#define VERSION_STR     wxT("1.27.1 Dev ASUTP support PG19")
+#define VERSION_NUM     1,27,1,0
+#define VERSION_PACKAGE 1.27.1-dev
 
 #define PRERELEASE 1
 // #define BUILD "..."
