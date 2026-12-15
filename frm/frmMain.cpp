@@ -310,46 +310,49 @@ MyHash1 bundleHash;
 
 wxBitmapBundle GetBundleSVG(wxBitmap* std, wxString name, wxSize sz) {
 	wxBitmapBundle bb;
-	//wxBitmapBundle *b=NULL;
-	bb = bundleHash[name];
-	if (bb.IsOk()) return bb;
+	wxString n=name.BeforeLast('.');
+	if (n.IsEmpty()) n=name;
 	extern wxString dataDir;
-	wxString fullpath=dataDir+ sepPath +"svg" + sepPath + name; // 1. local data application
-	if (name.Length()>0 && name[0]!='/')
-	{
+	extern wxString svgPath;
+	wxString fullpath;
+	bb = bundleHash[n];
+	if (bb.IsOk()) return bb;
+	const std::vector<wxString> ext= {"png","svg"};
+	bool isfull=name[0]=='/';
+	for(const auto &e: ext) {
+		fullpath=dataDir+ sepPath +"svg" + sepPath + n+'.'+e; // 1. local data application
+		if (isfull) fullpath=name;
 		if (!wxFile::Exists(fullpath)) {
-			extern wxString svgPath;
-			fullpath=svgPath + sepPath + name; // 2. svg global path
-		}
-	}
-	if (wxFile::Exists(fullpath)) { // name only filename.svg
-		bb=wxBitmapBundle::FromSVGFile(fullpath, sz);
-	}
-	else if (wxFile::Exists(name)) { // name = fullpath 
-		if (name.AfterLast('.') == "png") {
-			wxBitmap bitmap(name, wxBITMAP_TYPE_PNG);
+			fullpath=svgPath + sepPath + n+'.'+e; // 2. svg global path
+			if (!wxFile::Exists(fullpath)) {
+				continue;
+			}
+		};
+		// file is exists
+		if (fullpath.AfterLast('.') == "png") {
+			wxBitmap bitmap(fullpath, wxBITMAP_TYPE_PNG);
 			if (!bitmap.Ok())
 			{
-				wxMessageBox(wxT("Sorry, could not load png file.\n") + name);
+				wxMessageBox(wxT("Sorry, could not load png file.\n") + fullpath);
+				continue;
 			}
 			else {
 				bb = wxBitmapBundle::FromBitmap(bitmap);
 			}
+			break;
+		}
+		else if (fullpath.AfterLast('.') == "svg") {
+			bb = wxBitmapBundle::FromSVGFile(fullpath, sz);
+			break;
+		}
 
-		}
-		else if (name.AfterLast('.') == "svg") {
-			bb = wxBitmapBundle::FromSVGFile(name, sz);
-		}
-		
 	}
-
 	if (!bb.IsOk() && std){
-		// file not found use standart bitmap
-		bb = wxBitmapBundle::FromBitmap(*std);
+			// file not found or error use standart bitmap
+			bb = wxBitmapBundle::FromBitmap(*std);
 	}
-	
-	if (bb.IsOk()) bundleHash[name] = bb; else {
-		wxLogError("Empty bundle for %s",name);
+	if (bb.IsOk()) bundleHash[n] = bb; else {
+		wxLogError("Internal error: Empty bundle for %s or file not found",name);
 	}
 	return bb;
 }

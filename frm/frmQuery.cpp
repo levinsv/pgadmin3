@@ -618,34 +618,64 @@ frmQuery::frmQuery(frmMain *form, const wxString &_title, pgConn *_conn, const w
 	wxSize tbsz(FromDIP(wxSize(32, 32)));
 	toolBar->SetToolBitmapSize(tbsz);
 	wxLogInfo(wxT("frmQuery::Create tool bar .."));
-	toolBar->AddTool(MNU_NEWSQLTAB, wxEmptyString, GetBundleSVG(file_new_png_bmp, "file_new.svg", tbsz), _("New SQL tab"), wxITEM_NORMAL);
-	toolBar->AddTool(MNU_OPEN, wxEmptyString, GetBundleSVG(file_open_png_bmp, "file_open.svg", tbsz) , _("Open file"), wxITEM_NORMAL);
-	toolBar->AddTool(MNU_SAVE, wxEmptyString, GetBundleSVG(file_save_png_bmp, "file_save.svg", tbsz) , _("Save file"), wxITEM_NORMAL);
+	toolBar->AddTool(MNU_NEWSQLTAB, wxEmptyString, GetBundleSVG(file_new_png_bmp, "file_new", tbsz), _("New SQL tab"), wxITEM_NORMAL);
+	toolBar->AddTool(MNU_OPEN, wxEmptyString, GetBundleSVG(file_open_png_bmp, "file_open", tbsz) , _("Open file"), wxITEM_NORMAL);
+	toolBar->AddTool(MNU_SAVE, wxEmptyString, GetBundleSVG(file_save_png_bmp, "file_save", tbsz) , _("Save file"), wxITEM_NORMAL);
 	toolBar->AddSeparator();
-	toolBar->AddTool(MNU_CUT, wxEmptyString, GetBundleSVG(clip_cut_png_bmp, "clip_cut.svg", tbsz) , _("Cut selected text to clipboard"), wxITEM_NORMAL);
-	toolBar->AddTool(MNU_COPY, wxEmptyString, GetBundleSVG(clip_copy_png_bmp, "clip_copy.svg", tbsz), _("Copy selected text to clipboard"), wxITEM_NORMAL);
-	toolBar->AddTool(MNU_PASTE, wxEmptyString, GetBundleSVG(clip_paste_png_bmp, "clip_paste.svg", tbsz), _("Paste selected text from clipboard"), wxITEM_NORMAL);
-	toolBar->AddTool(MNU_DIFF_TEXT, wxEmptyString, GetBundleSVG(diff_text_png_bmp, "diff_text.svg", tbsz), _("Compare the selected text with the clipboard"), wxITEM_NORMAL);
-	toolBar->AddTool(MNU_CLEAR, wxEmptyString, GetBundleSVG(edit_clear_png_bmp, "edit_clear.svg", tbsz), _("Clear edit window"), wxITEM_NORMAL);
+	toolBar->AddTool(MNU_CUT, wxEmptyString, GetBundleSVG(clip_cut_png_bmp, "clip_cut", tbsz) , _("Cut selected text to clipboard"), wxITEM_NORMAL);
+	toolBar->AddTool(MNU_COPY, wxEmptyString, GetBundleSVG(clip_copy_png_bmp, "clip_copy", tbsz), _("Copy selected text to clipboard"), wxITEM_NORMAL);
+	toolBar->AddTool(MNU_PASTE, wxEmptyString, GetBundleSVG(clip_paste_png_bmp, "clip_paste", tbsz), _("Paste selected text from clipboard"), wxITEM_NORMAL);
+	toolBar->AddTool(MNU_DIFF_TEXT, wxEmptyString, GetBundleSVG(diff_text_png_bmp, "diff_text", tbsz), _("Compare the selected text with the clipboard"), wxITEM_NORMAL);
+	toolBar->AddTool(MNU_CLEAR, wxEmptyString, GetBundleSVG(edit_clear_png_bmp, "edit_clear", tbsz), _("Clear edit window"), wxITEM_NORMAL);
 	toolBar->AddSeparator();
-	toolBar->AddTool(MNU_UNDO, wxEmptyString, GetBundleSVG(edit_undo_png_bmp, "edit_undo.svg", tbsz), _("Undo last action"), wxITEM_NORMAL);
-	toolBar->AddTool(MNU_REDO, wxEmptyString, GetBundleSVG(edit_redo_png_bmp, "edit_redo.svg", tbsz), _("Redo last action"), wxITEM_NORMAL);
+	toolBar->AddTool(MNU_UNDO, wxEmptyString, GetBundleSVG(edit_undo_png_bmp, "edit_undo", tbsz), _("Undo last action"), wxITEM_NORMAL);
+	toolBar->AddTool(MNU_REDO, wxEmptyString, GetBundleSVG(edit_redo_png_bmp, "edit_redo", tbsz), _("Redo last action"), wxITEM_NORMAL);
 	toolBar->AddSeparator();
-	toolBar->AddTool(MNU_FIND, wxEmptyString, GetBundleSVG(edit_find_png_bmp, "edit_find.svg", tbsz), _("Find and replace text"), wxITEM_NORMAL);
-	toolBar->AddSeparator();
-
-	toolBar->AddTool(MNU_EXECUTE, wxEmptyString, GetBundleSVG(query_execute_png_bmp, "query_execute.svg", tbsz), _("Execute query"), wxITEM_NORMAL);
-	toolBar->AddTool(MNU_EXECPGS, wxEmptyString, GetBundleSVG(query_pgscript_png_bmp, "query_pgscript.svg", tbsz), _("Execute pgScript"), wxITEM_NORMAL);
-	toolBar->AddTool(MNU_EXECFILE, wxEmptyString, GetBundleSVG(query_execfile_png_bmp, "query_execfile.svg", tbsz), _("Execute query, write result to file"), wxITEM_NORMAL);
-	toolBar->AddTool(MNU_EXPLAIN, wxEmptyString, GetBundleSVG(query_explain_png_bmp, "query_explain.svg", tbsz), _("Explain query"), wxITEM_NORMAL);
-	toolBar->AddTool(MNU_CANCEL, wxEmptyString, GetBundleSVG(query_cancel_png_bmp, "query_cancel.svg", tbsz), _("Cancel query"), wxITEM_NORMAL);
+	toolBar->AddTool(MNU_FIND, wxEmptyString, GetBundleSVG(edit_find_png_bmp, "edit_find", tbsz), _("Find and replace text"), wxITEM_NORMAL);
 	toolBar->AddSeparator();
 
-	toolBar->AddTool(MNU_DOCOMMIT, wxEmptyString, GetBundleSVG(query_commit_png_bmp, "query_commit.svg", tbsz), _("Commit"), wxITEM_NORMAL);
-	toolBar->AddTool(MNU_DOROLLBACK, wxEmptyString, GetBundleSVG(query_rollback_png_bmp, "query_rollback.svg", tbsz), _("Rollback"), wxITEM_NORMAL);
+	toolBar->AddTool(MNU_EXECUTE, wxEmptyString, GetBundleSVG(query_execute_png_bmp, "query_execute", tbsz), _("Execute query"), wxITEM_NORMAL);
+	toolBar->AddTool(MNU_EXECPGS, wxEmptyString, GetBundleSVG(query_pgscript_png_bmp, "query_pgscript", tbsz), _("Execute pgScript"), wxITEM_NORMAL);
+	toolBar->AddTool(MNU_EXECFILE,wxEmptyString, GetBundleSVG(query_execfile_png_bmp, "query_execfile", tbsz), _("Execute query, write result to file"), wxITEM_NORMAL);
+	toolBar->AddTool(MNU_EXPLAIN, wxEmptyString, GetBundleSVG(query_explain_png_bmp, "query_explain", tbsz), _("Explain query"), wxITEM_NORMAL);
+	toolBar->AddTool(MNU_CANCEL, wxEmptyString, GetBundleSVG(query_cancel_png_bmp, "query_cancel", tbsz), _("Cancel query"), wxITEM_NORMAL);
+	toolBar->AddSeparator();
+	toolBar->AddTool(MNU_DOCOMMIT, wxEmptyString, GetBundleSVG(query_commit_png_bmp, "query_commit", tbsz), _("Commit"), wxITEM_NORMAL);
+	toolBar->AddTool(MNU_DOROLLBACK, wxEmptyString, GetBundleSVG(query_rollback_png_bmp, "query_rollback", tbsz), _("Rollback"), wxITEM_NORMAL);
+
+	unsigned char brightness=0;
+	if (isDark()) {
+		toolBar->FindTool(MNU_SAVE)->SetDisabledBitmap(GetBundleSVG(file_save_png_bmp, "file_save", tbsz).GetBitmap(tbsz).ConvertToDisabled(brightness));
+		toolBar->FindTool(MNU_CUT)->SetDisabledBitmap(GetBundleSVG(clip_cut_png_bmp, "clip_cut", tbsz).GetBitmap(tbsz).ConvertToDisabled(brightness));
+		toolBar->FindTool(MNU_COPY)->SetDisabledBitmap(GetBundleSVG(clip_copy_png_bmp, "clip_copy", tbsz).GetBitmap(tbsz).ConvertToDisabled(brightness));
+		toolBar->FindTool(MNU_PASTE)->SetDisabledBitmap(GetBundleSVG(clip_paste_png_bmp, "clip_paste", tbsz).GetBitmap(tbsz).ConvertToDisabled(brightness));
+		toolBar->FindTool(MNU_DIFF_TEXT)->SetDisabledBitmap(GetBundleSVG(diff_text_png_bmp, "diff_text", tbsz).GetBitmap(tbsz).ConvertToDisabled(brightness));
+
+		toolBar->FindTool(MNU_CLEAR)->SetDisabledBitmap(GetBundleSVG(edit_clear_png_bmp, "edit_clear", tbsz).GetBitmap(tbsz).ConvertToDisabled(brightness));
+		toolBar->FindTool(MNU_UNDO)->SetDisabledBitmap(GetBundleSVG(edit_undo_png_bmp, "edit_undo", tbsz).GetBitmap(tbsz).ConvertToDisabled(brightness));
+		toolBar->FindTool(MNU_REDO)->SetDisabledBitmap(GetBundleSVG(edit_redo_png_bmp, "edit_redo", tbsz).GetBitmap(tbsz).ConvertToDisabled(brightness));
+		toolBar->FindTool(MNU_FIND)->SetDisabledBitmap(GetBundleSVG(edit_find_png_bmp, "edit_find", tbsz).GetBitmap(tbsz).ConvertToDisabled(brightness));
+
+		toolBar->FindTool(MNU_EXECUTE)->SetDisabledBitmap(GetBundleSVG(query_execute_png_bmp, "query_execute", tbsz).GetBitmap(tbsz).ConvertToDisabled(brightness));
+		toolBar->FindTool(MNU_EXECPGS)->SetDisabledBitmap(GetBundleSVG(query_pgscript_png_bmp, "query_pgscript", tbsz).GetBitmap(tbsz).ConvertToDisabled(brightness));
+		toolBar->FindTool(MNU_EXECFILE)->SetDisabledBitmap(GetBundleSVG(query_execfile_png_bmp, "query_execfile", tbsz).GetBitmap(tbsz).ConvertToDisabled(brightness));
+		toolBar->FindTool(MNU_EXPLAIN)->SetDisabledBitmap(GetBundleSVG(query_explain_png_bmp, "query_explain", tbsz).GetBitmap(tbsz).ConvertToDisabled(brightness));
+
+		toolBar->FindTool(MNU_CANCEL)->SetDisabledBitmap(GetBundleSVG(query_cancel_png_bmp, "query_cancel", tbsz).GetBitmap(tbsz).ConvertToDisabled(brightness));
+		toolBar->FindTool(MNU_DOCOMMIT)->SetDisabledBitmap(GetBundleSVG(query_commit_png_bmp, "query_commit", tbsz).GetBitmap(tbsz).ConvertToDisabled(brightness));
+		toolBar->FindTool(MNU_DOROLLBACK)->SetDisabledBitmap(GetBundleSVG(query_rollback_png_bmp, "query_rollback", tbsz).GetBitmap(tbsz).ConvertToDisabled(brightness));
+	}
+
+	toolBar->AddSeparator();
+
 	bool chk = settings->GetAutoCommit();
-	mode_a = GetBundleSVG(mode_autocommit_png_bmp, "mode_autocommit.svg", tbsz);
-	mode_t = GetBundleSVG(mode_transaction_png_bmp, "mode_transaction.svg", tbsz);
+	if (isDark()) {
+		mode_a = GetBundleSVG(mode_autocommit_png_bmp, "mode_autocommit", tbsz);
+		mode_t = GetBundleSVG(mode_transaction_png_bmp, "mode_transaction_dark", tbsz);
+	} else {
+		mode_a = GetBundleSVG(mode_autocommit_png_bmp, "mode_autocommit", tbsz);
+		mode_t = GetBundleSVG(mode_transaction_png_bmp, "mode_transaction", tbsz);
+	}
 	if (chk)
 		toolBar->AddTool(MNU_MODE_TRANSACTION, wxEmptyString, mode_a, _("Mode transaction"), wxITEM_NORMAL);
 	else
@@ -653,7 +683,7 @@ frmQuery::frmQuery(frmMain *form, const wxString &_title, pgConn *_conn, const w
 
 	toolBar->AddSeparator();
 
-	toolBar->AddTool(MNU_HELP, wxEmptyString, GetBundleSVG(help_png_bmp, "help.svg", tbsz), _("Display help on SQL commands."), wxITEM_NORMAL);
+	toolBar->AddTool(MNU_HELP, wxEmptyString, GetBundleSVG(help_png_bmp, "help", tbsz), _("Display help on SQL commands."), wxITEM_NORMAL);
 
 	toolBar->Realize();
 	wxLogInfo(wxT("frmQuery::Create tool bar Ok"));
@@ -5079,8 +5109,8 @@ bool queryToolDataFactory::CheckEnable(pgObject *obj)
 queryToolFactory::queryToolFactory(menuFactoryList *list, wxMenu *mnu, ctlMenuToolbar *toolbar) : queryToolBaseFactory(list)
 {
 	mnu->Append(id, _("&Query tool\tCtrl-E"), _("Execute arbitrary SQL queries."));
-	toolbar->AddTool(id, wxEmptyString, GetBundleSVG(sql_32_png_bmp, "sql_32.svg", wxSize(32, 32)), _("Execute arbitrary SQL queries."), wxITEM_NORMAL);
-	//toolbar->AddTool(id, wxEmptyString, GetBundleSVG(sql_32_png_bmp, "plugins.svg", wxSize(32, 32)), _("Execute arbitrary SQL queries."), wxITEM_NORMAL);
+	toolbar->AddTool(id, wxEmptyString, GetBundleSVG(sql_32_png_bmp, "sql_32", wxSize(32, 32)), _("Execute arbitrary SQL queries."), wxITEM_NORMAL);
+	//toolbar->AddTool(id, wxEmptyString, GetBundleSVG(sql_32_png_bmp, "plugins", wxSize(32, 32)), _("Execute arbitrary SQL queries."), wxITEM_NORMAL);
 }
 
 
@@ -5097,7 +5127,7 @@ queryToolSqlFactory::queryToolSqlFactory(menuFactoryList *list, wxMenu *mnu, ctl
 {
 	mnu->Append(id, _("CREATE Script"), _("Start Query tool with CREATE script."));
 	if (toolbar)
-		toolbar->AddTool(id, wxEmptyString, GetBundleSVG(sql_32_png_bmp, "sql_32.svg", wxSize(32, 32)), _("Start query tool with CREATE script."), wxITEM_NORMAL);
+		toolbar->AddTool(id, wxEmptyString, GetBundleSVG(sql_32_png_bmp, "sql_32", wxSize(32, 32)), _("Start query tool with CREATE script."), wxITEM_NORMAL);
 }
 
 
