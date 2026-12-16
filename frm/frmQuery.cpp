@@ -671,7 +671,7 @@ frmQuery::frmQuery(frmMain *form, const wxString &_title, pgConn *_conn, const w
 	bool chk = settings->GetAutoCommit();
 	if (isDark()) {
 		mode_a = GetBundleSVG(mode_autocommit_png_bmp, "mode_autocommit", tbsz);
-		mode_t = GetBundleSVG(mode_transaction_png_bmp, "mode_transaction_dark", tbsz);
+		mode_t = GetBundleSVG(mode_transaction_png_bmp, "mode_transaction", tbsz);
 	} else {
 		mode_a = GetBundleSVG(mode_autocommit_png_bmp, "mode_autocommit", tbsz);
 		mode_t = GetBundleSVG(mode_transaction_png_bmp, "mode_transaction", tbsz);
