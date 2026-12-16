@@ -478,6 +478,7 @@
     <ClCompile Include="utils\favourites.cpp" />
     <ClCompile Include="utils\FunctionPGHelper.cpp" />
     <ClCompile Include="utils\json\jsonreader.cpp" />
+    <ClCompile Include="utils\strcheck.cpp" />
     <ClCompile Include="utils\WaitSample.cpp" />
     <ClCompile Include="utils\json\jsonval.cpp" />
     <ClCompile Include="utils\json\jsonwriter.cpp" />

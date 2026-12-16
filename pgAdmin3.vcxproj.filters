@@ -1717,6 +1717,9 @@
     <ClCompile Include="ctl\ctlChat.cpp" />
     <ClCompile Include="utils\chatclient.cpp" />
     <ClCompile Include="globalvar.cpp" />
+    <ClCompile Include="utils\strcheck.cpp">
+      <Filter>utils</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <None Include="agent\module.mk">
