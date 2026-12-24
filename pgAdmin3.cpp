@@ -1665,7 +1665,9 @@ void pgAdmin3::InitHelp()
 	// are likely to be very different, we'll #ifdef them all.
 	wxPathList stdPaths, noPaths, pgPaths, edbPaths, gpPaths, slonyPaths;
 	wxString sep = wxFileName::GetPathSeparator();
-
+	if (docPath.IsEmpty()) {
+		docPath=dataDir+sep+"docs";
+	}
 	stdPaths.Add(docPath + sep + settings->GetCanonicalLanguageName());
 	stdPaths.Add(docPath + sep + wxT("en_US"));
 	stdPaths.Add(docPath);

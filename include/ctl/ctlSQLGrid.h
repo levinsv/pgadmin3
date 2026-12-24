@@ -47,7 +47,22 @@ public:
     {
         isSort = flag;
     };
-
+    int GetMarkCount() {
+        return markcells.size();
+    }
+    int GetMarkCell(int row,int col) {
+        size_t numcell=GetNumberCols()*row+col;
+        if (auto it = markcells.find(numcell); it != markcells.end()) {
+            return it->second;
+        }
+        return 0;
+    }
+    wxString getColorsMark(uint32_t mark) {
+        auto c = coloropt.find(mark);
+        if (c != coloropt.end())
+            return c->second;
+        return wxEmptyString;
+    }
     wxString GetColumnName(int colNum);
     wxSize GetBestSize(int row, int col);
     void OnLabelDoubleClick(wxGridEvent& event);
@@ -78,7 +93,11 @@ public:
 
     DECLARE_DYNAMIC_CLASS(ctlSQLGrid)
         DECLARE_EVENT_TABLE()
-
+protected:
+    // mark cell
+    std::unordered_map<size_t,int> markcells;
+    std::unordered_map<uint32_t,wxString> coloropt;
+    uint32_t opt;
 private:
     void setresizedpi();
     void OnCopy(wxCommandEvent& event);

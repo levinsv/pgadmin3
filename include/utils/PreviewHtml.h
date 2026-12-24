@@ -60,56 +60,7 @@ public:
     wxString Preview(const wxString& txt, fmtpreview type);
 private:
     void InitColor();
-    bool saveTokenIfNotEmpty(wxString& savestr, int flag) {
-        if (savestr.Length() > 0) {
-            wxString tmp = savestr;
-            if (CHKFLAG2(flag, PREVIEW_RAWHTML)) {
-                // nothing
-            } else {
-                tmp=escapeHtml(tmp,true);
-                tmp.Replace(" ", "&nbsp;");
-            }
-            if (CHKFLAG2(flag, PREVIEW_ENDROW)) tmp = "<br>";
-            if (CHKFLAG2(flag, PREVIEW_DIGITS)) {
-                int l = savestr.Length();
-                if (l > 4 && !savestr.Contains('.')) {
-                    int dl = 3;
-                    wxString fmt;
-                    std::vector<wxString> dd;
-                    bool smalll = true;
-                    while (l > 0) {
-                        l = l - dl;
-                        if (l < 0) {
-                            dl = dl + l;
-                            l = 0;
-                        }
-                        wxString d3 = savestr.Mid(l, dl);
-                        if (smalll)
-                            dd.push_back("<font size=+1>" + d3 + "</font>");
-                        else 
-                            dd.push_back(d3);
-                        smalll = !smalll;
-                    }
-                    for (auto i = dd.rbegin(); i != dd.rend(); i++)
-                     {
-                        fmt += *i;
-                    }
-                    tmp = fmt;
-               }
-                wxString t = wxString::Format("<font color=\"%s\">%s</font>", numcolor, tmp);
-                tmp = t;
-
-            }
-            if (CHKFLAG2(flag, PREVIEW_QUOTE)) {
-                wxString t = wxString::Format("<font color=\"%s\">%s</font>",quotecolor,tmp);
-                tmp = t;
-            }
-            tokens.push_back({savestr,tmp,flag});
-            savestr = "";
-            return true;
-        }
-        return false;
-    }
+    bool saveTokenIfNotEmpty(wxString& savestr, int flag);
     int FindElement(int start_pos, int flag_find, wxString& value_find, int is_what_find) {
         size_t p = start_pos;
         int rez = -1;
@@ -136,6 +87,7 @@ private:
         }
         return rez;
     }
+    
     wxString generateHtml() {
         wxString s;
         for (size_t i = 0; i < tokens.size(); i++) {
@@ -153,5 +105,7 @@ private:
     wxString bgcolor, numcolor, fgcolor, quotecolor;
     wxString fname;
     int fsize;
+    int checkstringlen=0;
+    u_int32_t opt;
 };
 

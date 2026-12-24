@@ -24,6 +24,7 @@
 #include "frm/frmPlot.h"
 #include "ctl/SourceViewDialog.h"
 #include "utils/align/AlignWrap.h"
+#include "utils/strcheck.h"
 
 ctlSQLResult::ctlSQLResult(wxWindow *parent, pgConn *_conn, wxWindowID id, const wxPoint &pos, const wxSize &size)
 	: ctlSQLGrid(parent, id, pos, size)
@@ -221,7 +222,7 @@ void ctlSQLResult::DisplayData(bool single)
 		table->isplan=true;
 		FullArrayCollapseRowsPlan(false);
 	} else FullArrayCollapseRowsPlan(true);
-
+	markcells.clear();
 	if (single)
 	{
 		colNames.Add(thread->DataSet()->ColName(0));
@@ -235,7 +236,7 @@ void ctlSQLResult::DisplayData(bool single)
 		long col, nCols = thread->DataSet()->NumCols();
 
 		AutoSizeColumns(false);
-
+		std::vector<int> checkcols;
 		for (col = 0 ; col < nCols ; col++)
 		{
 			colNames.Add(thread->DataSet()->ColName(col));
@@ -249,6 +250,26 @@ void ctlSQLResult::DisplayData(bool single)
 				wxGridCellAttr *attr = new wxGridCellAttr();
 				attr->SetAlignment(wxALIGN_RIGHT, wxALIGN_TOP);
 				SetColAttr(col, attr);
+			}
+			if (thread->DataSet()->ColTypClass(col) == PGTYPCLASS_STRING) checkcols.push_back(col);
+		}
+		opt=Spoof::ReadOptionsConfig("ctlSQLGrid",coloropt);
+		if (thread->DataSet()->NumRows()>0 && opt>0) {
+			pgSet *rows = thread->DataSet();
+			rows->MoveFirst();
+			int row=0;
+			while (!rows->Eof()) {
+				for (auto c: checkcols) {
+					wxString v=rows->GetVal(c);
+					int markvalue=0;
+					wxString rez=Spoof::checktoHtml(v,true,opt,markvalue);
+					if (markvalue>0) {
+						size_t ncell=nCols*row+c;
+						markcells[ncell]=markvalue;
+					}
+				}
+				rows->MoveNext();
+				row++;
 			}
 		}
 	}
@@ -1140,29 +1161,54 @@ wxString ctlSQLResult::SetFilter(int row,int col,bool reverse)
 {
 	wxString result=wxEmptyString;
 	sqlResultTable *t=(sqlResultTable *)GetTable();
+	wxString fltval;
+	int all=0,show=0,hide=0;
 	if (!(thread && thread->DataValid())) {result.Printf(wxT("Error thread not valid"));return result; }
-	//wxString fltval=GetCellValue(row,col);
-	wxString fltval=t->GetValueFast(row,col);
+	if (row==-1) {
+	} else {
+		fltval=t->GetValueFast(row,col);
+	}
 	wxString text;
-	
 	bool eq;
 	size_t numRows = GetNumberRows();
-	int all=0,show=0,hide=0;
 	if (!IsFrozen()) Freeze();
-		for (size_t i = 0 ; i <  numRows; i++)
-		{
-			//str.Append(GetExportLine(i, cols));
-			//SetRowSize(i,sizerow);
-				if (GetRowSize(i)==0) continue;
-				
-				eq=(fltval==t->GetValueFast(i,col));
-				if (reverse) eq=!eq;
-				if (!eq) { 
-					HideRow(i);
-					hide++;
-				} else show++;
-				all++;
-		
+		if (row==-1) {
+			// mark filter
+			std::vector<size_t> keys;
+			keys.reserve(markcells.size());              // резервируем память для эффективности
+				for (const auto& [key, value] : markcells) {
+					keys.push_back(key);
+				}
+				// 2. Сортируем ключи
+				std::sort(keys.begin(), keys.end());  // по возрастанию numcell 
+				size_t i=0;
+				int ncols = GetNumberCols();
+				for (size_t cellnum : keys) {
+					int r = cellnum / ncols;
+					if (r<i) continue; // другая ячейка в уже обработаной строке.
+					while (i<r) {HideRow(i++); hide++;} // скрываем все строки подряд без маркеров
+					i++; // строка с маркером обработана, проверяем следующую
+				}
+				while (i<numRows) {HideRow(i++); hide++;}
+				all=numRows;
+				show=all-hide;
+
+		} else {
+			// select value filter
+			for (size_t i = 0 ; i <  numRows; i++)
+			{
+				//str.Append(GetExportLine(i, cols));
+				//SetRowSize(i,sizerow);
+					if (GetRowSize(i)==0) continue;
+					eq=(fltval==t->GetValueFast(i,col));
+					if (reverse) eq=!eq;
+					if (!eq) { 
+						HideRow(i);
+						hide++;
+					} else show++;
+					all++;
+			
+			}
 		}
 	Thaw();
 	SetGridLineColour(wxColor(0,0,255));

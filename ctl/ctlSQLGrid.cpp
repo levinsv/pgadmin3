@@ -1438,6 +1438,7 @@ retry:
         //////////////////////////////////////////////////////////////////////////////
         SetTextColoursAndFont(grid, attr, dc, isSelected);
         ctlSQLGrid* ctrl = static_cast<ctlSQLGrid*>(&grid);
+        int mark=ctrl->GetMarkCell(row,col);
         if (!ctrl->searchStr.IsEmpty()) {
             int pp;
             pp = text.Find(ctrl->searchStr);
@@ -1562,6 +1563,35 @@ retry:
         if (istruncateLine) {
             dc.SetPen(*wxRED_PEN);
             dc.DrawLine(wxPoint(rect.x,rect.y+rect.GetHeight()-2),wxPoint(rect.x+rect.width,rect.y+rect.GetHeight()-2));
+        }
+        if (mark!=0) {
+            for(int l=0;l<32;l++) {
+                uint32_t bt=1U << l;
+                uint32_t vl=mark & bt;
+                if (vl!=0) {
+                    wxString cltext=ctrl->getColorsMark(vl);
+                    if (cltext.IsEmpty()) continue;
+                    wxRect ar = rect;
+                    // make a rect for the arrow
+                    ar.height = (4);
+                    ar.width = (4);
+                    wxPoint triPt[3];
+                    {
+                        triPt[0].x = ar.width;
+                        triPt[0].y = 0;
+                        triPt[1].x = 0;
+                        triPt[1].y = ar.height;
+                        triPt[2].x = 0;
+                        triPt[2].y = 0;
+                        wxColour c(cltext);
+                        wxDCPenChanger setPen(dc, c);
+                        wxDCBrushChanger setBrush(dc, c);
+
+                        wxDCClipper clip(dc, rect);
+                        dc.DrawPolygon(3, triPt, ar.x, ar.y);
+                    }
+                }
+            }
         }
 }
 

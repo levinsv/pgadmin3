@@ -1,40 +1,31 @@
 #include "pgAdmin3.h"
-#include <wx/string.h>
+
 #include <wx/textfile.h>
 #include <wx/file.h>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
+#include "utils/strcheck.h"
 
 namespace Spoof
 {
-
-// ============================ РЕЗУЛЬТАТ ============================
-struct Result
-{
-    size_t invisible  = 0; // невидимые и служебные символы
-    size_t confusable = 0; // гомоглифы в словах со смешанным алфавитом
-    size_t likely     = 0; // слова целиком из гомоглифов
-    size_t other      = 0; // прочий не-ASCII (кириллица, «», эмодзи...)
-
-    size_t crlf     = 0;   // Windows: \r\n
-    size_t lf       = 0;   // Unix: \n
-    size_t cr       = 0;   // старый Mac: \r
-    size_t lsPsep   = 0;   // U+2028 / U+2029
-    size_t nbsp     = 0;   // неразрывные/узкие пробелы
-    size_t tabs     = 0;   // \t
-    size_t otherCtrl= 0;   // прочие управляющие ASCII
-    bool   mixedEol = false;
-
-    size_t layoutSwaps = 0;                // слов с неверной раскладкой
-    std::vector<wxString> layoutWords;     // их переводы (или оригиналы)
-    std::vector<wxString> suspiciousWords; // слова с гомоглифами
+wxString darkColorBG[] = {
+"#9e0606",   // invisible
+"#0655a0", // homoglyph
+"#a50197"   // nbsp
 };
-
+wxString lightColorBG[] = {
+"#ff7575ff",   // invisible
+"#81c0fcff", // homoglyph
+"#f189e9ff"   // nbsp
+};
+// проверять строки до этой длинны (ограничение размера)
+int LimitCheckLength;
 // ======================= ТАБЛИЦА ГОМОГЛИФОВ ========================
 const std::unordered_map<wxUChar, wxUChar>& Homoglyphs()
 {
     static const std::unordered_map<wxUChar, wxUChar> m = {
+
         // кириллица строчные
         {0x0430,'a'},{0x0435,'e'},{0x043E,'o'},{0x0440,'p'},{0x0441,'c'},{0x0443,'y'},
         {0x0445,'x'},{0x043A,'k'},{0x043C,'m'},{0x043D,'n'},{0x0442,'t'},{0x0432,'B'},
@@ -51,12 +42,13 @@ const std::unordered_map<wxUChar, wxUChar>& Homoglyphs()
         {0x0391,'A'},{0x0392,'B'},{0x0395,'E'},{0x0396,'Z'},{0x0397,'H'},{0x0399,'I'},
         {0x039A,'K'},{0x039C,'M'},{0x039D,'N'},{0x039F,'O'},{0x03A1,'P'},{0x03A4,'T'},
         {0x03A5,'Y'},{0x03A7,'X'},
+
         // псевдодефисы и псевдокавычки
         {0x2010,'-'},{0x2011,'-'},{0x2012,'-'},{0x2013,'-'},{0x2014,'-'},{0x2015,'-'},
         {0x2212,'-'},
         {0x2018,'\''},{0x2019,'\''},{0x201A,','},{0x201C,'\"'},{0x201D,'\"'},
         {0x201E,'\"'},{0x2032,'\''},{0x2033,'\"'},{0x00B4,'\''},{0x02BC,'\''},
-        {0x00B7,'.'},
+        {0x00B7,'.'}, { 0x00AB, '\"' }, { 0x00BB, '\"' },
         // над- и подстрочные цифры
         {0x00B9,'1'},{0x00B2,'2'},{0x00B3,'3'},{0x2070,'0'},
         {0x2074,'4'},{0x2075,'5'},{0x2076,'6'},{0x2077,'7'},{0x2078,'8'},{0x2079,'9'},
@@ -85,7 +77,7 @@ wxUChar AsciiFor(wxUChar c)
 
 bool IsInvisible(wxUChar c)
 {
-    if (c == 0x00A0) return true;
+    //if (c == 0x00A0) return true;
     if (c == 0x00AD) return true;
     if (c >= 0x0300 && c <= 0x036F) return true;
     if (c == 0x061C || c == 0x180E) return true;
@@ -97,45 +89,6 @@ bool IsInvisible(wxUChar c)
     if (c == 0xFEFF) return true;
     return false;
 }
-
-// ============================ СЛОВАРЬ ==============================
-class WordDict
-{
-public:
-    bool Load(const wxString& path)
-    {
-        if (!wxFileExists(path))
-            return false;
-
-        wxTextFile f;
-        if (!f.Open(path))
-            return false;
-
-        for (size_t i = 0; i < f.GetLineCount(); ++i)
-        {
-            wxString w = Normalize(f.GetLine(i).Trim(false).Trim(true));
-            if (!w.empty())
-                m_words.insert(w);
-        }
-        return !m_words.empty();
-    }
-
-    bool Loaded()  const { return !m_words.empty(); }
-    bool Contains(const wxString& word) const
-    {
-        return m_words.count(Normalize(word)) != 0;
-    }
-
-private:
-    static wxString Normalize(const wxString& s)
-    {
-        wxString w = s.Lower();
-        w.Replace("\xD1\x91", "\xD0\xB5"); // ё -> е
-        w.Replace("\xD0\x81", "\xD0\xB5"); // Ё -> Е
-        return w;
-    }
-    std::unordered_set<wxString> m_words;
-};
 
 // ======================== ТАБЛИЦЫ РАСКЛАДКИ ========================
 const std::unordered_map<wxUChar, wxUChar>& QwertyToRu()
@@ -241,12 +194,12 @@ static bool LooksLikeSwapStrongEn(const wxString& cyr, const wxString& ascii)
 }
 
 // ============================ SCAN =================================
-inline Result Scan(const wxString& text,
-                   const WordDict* ruDict = nullptr,
-                   const WordDict* enDict = nullptr)
+//,const WordDict* ruDict, const WordDict* enDict
+Result Scan(const wxString& text)
 {
     Result r;
-
+    const WordDict* ruDict = nullptr;
+    const WordDict* enDict = nullptr;
     // единая итерация по кодовым точкам на всех платформах
     const std::wstring wstr = text.ToStdWstring();
 
@@ -382,6 +335,124 @@ inline Result Scan(const wxString& text,
 
     return r;
 }
+bool isCyrillicChar(wxChar c) {
+    return (( (c >= 0x0410 && c <= 0x042F) || c == 0x0401 || (c >= 0x0430 && c <= 0x044F) || c == 0x0451) );
+}
+wxString checktoHtml(wxString &checktxt,bool testmode,int opt,int &errormask) {
+    wxString lstr;
+    wxString fmt="<span style=\"background-color:%s\">%s</span>";
+    wxString accum;
+    errormask=0;
+    enum Spoof::colors prev=Spoof::colors::no_used;
+    // Вспомогательная лямбда для сброса накопленной группы в итоговую строку
+    auto flush_accum = [&](wxString simple = wxEmptyString) {
+        if (testmode) return;
+        if (!accum.IsEmpty()) {
+            lstr += wxString::Format(fmt, Spoof::getbgcolor(prev), accum);
+            accum.Clear();
+            prev = Spoof::colors::no_used;
+        }
+        if (!simple.IsEmpty()) lstr+=simple;
+    };
+    bool is_ru_en=opt & OPT_RU_EN_CONFUSABLE;
+    bool is_ctrl=opt & OPT_CONTROL_CHAR;
+    bool is_nb= opt & OPT_NBSP_CHAR;
+    bool is_hom=opt & OPT_HOMOGLYPHS_CHAR;
+    bool is_para=opt & OPT_PARA_LINE_SEP_CHAR;
+    bool is_inv=opt & OPT_INVISIBLE_CHAR;
+    bool is_latin=false;
+    bool is_cyr=false;
+    wxChar g;
+    for(int i=0; i<(int)checktxt.Length(); i++) {
+        if (testmode && i>=LimitCheckLength) break;
+        wxChar c = checktxt[i];
+        // HTML-символы и пробелы всегда прерывают текущую группу
+        if (c == '<') { is_cyr=false;is_latin=false;flush_accum("&lt;"); continue; }
+        if (c == '>') { is_cyr=false;is_latin=false;flush_accum("&gt;"); continue; }
+        if (c == '&') { is_cyr=false;is_latin=false;flush_accum("&amp;");continue; }
+        if (c == ' ') { is_cyr=false;is_latin=false;flush_accum("&nbsp;"); continue; }
+        if (c < 0x20) {
+                if (is_ctrl) errormask|=OPT_CONTROL_CHAR;
+                if (c==0x08 || c=='\r') continue;
+                if (c=='\n') flush_accum("<br>");
+                    else flush_accum(c);
+                continue;
+        }
+
+        // Обычные ASCII-символы также прерывают группу
+        if (c < 0x80) {
+             if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) 
+                    {is_latin=true;}
+                else {
+                    is_cyr=false;is_latin=false;
+                }
+        }
+        bool is_tmp=isCyrillicChar(c);
+        if (is_latin &&is_ru_en) {
+            flush_accum();
+            if (is_tmp) {   // en->ru
+                accum=c;
+                is_cyr=true;
+                is_latin=false;
+                prev = Spoof::colors::homoglyphs;
+                flush_accum();
+                errormask|=OPT_RU_EN_CONFUSABLE;
+                continue;
+            }
+        }
+        // 
+        if ((c == 0x2028 || c == 0x2029)&& is_para) { errormask|=OPT_PARA_LINE_SEP_CHAR;  flush_accum(c);continue;}
+        
+        if (is_tmp) is_cyr=true;
+        if (is_cyr &&(is_ru_en)) { //ru->en
+            flush_accum();
+            if (is_latin) {
+                accum=c;
+                is_cyr=false;
+                prev = Spoof::colors::homoglyphs;
+                flush_accum();
+                errormask|=OPT_RU_EN_CONFUSABLE;
+                continue;
+            }
+        }
+        // Определяем тип текущего символа
+        enum Spoof::colors current_color = Spoof::colors::no_used;
+        if ((c == 0x00A0 || c == 0x202F || c == 0x2007 || c == 0x2009) && is_nb) {
+            current_color = Spoof::colors::nbsp;
+            errormask|=OPT_NBSP_CHAR;
+        } else if (Spoof::IsInvisible(c) && is_inv) {
+            current_color = Spoof::colors::Invisible;
+            errormask|=OPT_INVISIBLE_CHAR;
+        } else if ((g=Spoof::AsciiFor(c)) != 0 && is_hom) {
+            if (!is_latin && is_cyr && g>='A') {
+                // пропустим слова без латиницы
+            } else {
+                current_color = Spoof::colors::homoglyphs;
+                errormask|=OPT_HOMOGLYPHS_CHAR;
+            }
+        }
+
+        // Если символ требует форматирования
+        if (current_color != Spoof::colors::no_used) {
+            if (current_color == prev) {
+                accum += c; // Тот же тип — просто добавляем в буфер
+            } else {
+                flush_accum(); // Разный тип — сначала записываем накопленное
+                prev = current_color;
+                accum += c;   // Начинаем новую группу
+            }
+        } else {
+            // Обычный Unicode-символ сбрасывает группу
+            flush_accum(c);
+        }
+    }
+    // Сбрасываем остаток после окончания цикла
+    flush_accum();
+    if (testmode) {
+        if (errormask) lstr="1";
+    }
+    return lstr;
+}
 
 // ========================= ОЧИСТКА =================================
 enum EolMode { KeepEol, ToLf, ToCrlf };
@@ -421,6 +492,116 @@ inline wxString ToAsciiSafe(const wxString& text, EolMode eol = ToLf)
         out << (a ? wxChar(a) : wxChar('?'));
     }
     return out;
+}
+
+wxString getbgcolor(enum Spoof::colors n) {
+    return isDark() ? darkColorBG[n]: lightColorBG[n];
+};
+uint32_t ReadOptionsConfig(const wxString &nodename, std::unordered_map<uint32_t,wxString> &coloropt) {
+
+    wxJSONValue opt(wxJSONType::wxJSONTYPE_OBJECT);
+    wxJSONValue def(wxJSONType::wxJSONTYPE_OBJECT);
+    wxString v;
+    bool ischange=false;
+	settings->ReloadJsonFileIfNeed();
+    settings->ReadJsonObect(nodename, opt, def);
+    LimitCheckLength = 16384;
+    uint32_t conf=0;
+    wxString defoptstr="rCHINPs";
+    if (nodename=="PreviewOptions") defoptstr="rCHINPS";
+auto setdef = [&](const wxString n, const wxString def)
+{
+        if (!opt.HasMember(n)) {
+            if (def.IsEmpty()) return wxString("");
+            opt[n]=def;
+            ischange=true;
+            return def;
+        }
+		if (opt[n].IsString()) {
+			v=opt[n].AsString();
+			if (v!="null") return opt[n].AsString();
+		}
+        return wxString("");
+};
+
+//    getTextParameter()
+    if (!opt.IsNull()) {
+        if (!opt.HasMember("limitCheckLength")) {
+            LimitCheckLength = 16384;
+            opt["limitCheckLength"]=LimitCheckLength;
+            ischange=true;
+        } else 
+            LimitCheckLength = opt["limitCheckLength"].AsInt();
+        wxString defc=setdef("colorMarker","#ffa600");
+        if (nodename=="PreviewOptions") ischange=false;
+        wxString optcfg=setdef("checkConfig",defoptstr);
+        coloropt.clear();
+        // 9, 1-9 color = default color
+        //for (int i=0;i<9;i++) coloropt.push_back(defc);
+        // Parse config
+        bool alldis=false;
+        bool allen=false;
+        wxString defcolor=defc;
+        uint32_t lastopt=0;
+        for(int i=0;i<(int)optcfg.Length();i++) {
+            wxChar c=optcfg[i];
+            wxString color;
+            if (c=='-') {alldis=true;continue; }
+            if (c=='+') {allen=true;continue; }
+            if (c>='0' && c<='9') {
+                // цвет маркера
+                wxString fmt="colorMarker" + wxString(c);
+                wxString cl=setdef(fmt,"");
+                if (c=='0')
+                            color="";
+                        else
+                            color= cl.IsEmpty() ? defcolor: cl;
+                if (lastopt==0) defcolor=color;
+                    else 
+                        coloropt[lastopt]=color;
+            }
+            uint32_t a=0;
+            wxChar up= c>='a' && c<='z' ? c - 32 : c;
+            bool dis=false;
+            if (c!=up) dis=true;
+            switch (up)
+            {
+                case 'R':
+                    a = OPT_RU_EN_CONFUSABLE;    // 'R' - смешанный текст ru-en
+                    break;
+                case 'C':
+                    a = OPT_CONTROL_CHAR;        // 'C' - управляющие символы 00..31
+                    break;
+                case 'H':
+                    a = OPT_HOMOGLYPHS_CHAR;     // 'H' - гомоглифы / fullwidth ASCII
+                    break;
+                case 'I':
+                    a = OPT_INVISIBLE_CHAR;      // 'I' - невидимые символы
+                    break;
+                case 'N':
+                    a = OPT_NBSP_CHAR;           // 'N' - неразрывные/узкие пробелы
+                    break;
+                case 'P':
+                    a = OPT_PARA_LINE_SEP_CHAR;  // 'P' - LINE/PARA SEPARATOR
+                    break;
+                case 'S':
+                    a = OPT_ALL_STAT_ENABLE;     // 'S' - вывод итоговой статистики
+                    break;
+                default:
+                    break;
+            }
+            lastopt=a;
+            if (!allen && dis) a=0; // disable lower opt if no '+'
+            if (a!=0 && !alldis) {
+                coloropt[a]=defcolor;
+                conf|=a;
+            }
+        }
+        if (ischange) {
+            settings->WriteJsonObect(nodename,opt);
+        }
+    }
+    return conf;
 }
 
 } // namespace Spoof

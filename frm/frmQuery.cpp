@@ -2463,8 +2463,18 @@ void frmQuery::OnCellLeftDClick(wxGridEvent &event)
 		int row=event.GetRow();
 		int col=event.GetCol();
 		bool reverse=event.AltDown();
+		bool markfilter=event.ControlDown();
 		wxString s=wxEmptyString;
-		s.Printf("wait ...",row,col);
+		if (markfilter) {
+			int cnt=sqlResult->GetMarkCount();
+			if (cnt==0) {
+				SetStatusText(_("No marked cells found."), STATUSPOS_MSGS);
+				return;
+			}
+			s.Printf("wait mark filter...");
+			row=-1;
+		} else
+			s.Printf("wait select cell filter...");
 		SetStatusText(s, STATUSPOS_MSGS);
 		s=sqlResult->SetFilter(row,col,reverse);
 		isfilterresult=true;
