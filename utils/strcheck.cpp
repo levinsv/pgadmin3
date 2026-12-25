@@ -21,6 +21,41 @@ wxString lightColorBG[] = {
 };
 // проверять строки до этой длинны (ограничение размера)
 int LimitCheckLength;
+// Пара: латинская буква -> визуально похожая кириллическая.
+// 0 в качестве значения не бывает: каждая запись возвращает двойника.
+const std::unordered_map<wxUChar, wxUChar>& GetTable()
+{
+    static const std::unordered_map<wxUChar, wxUChar> table = {
+        // Прописные латинские, совпадающие по начертанию с кириллицей
+        {L'A', L'А'}, {L'B', L'В'}, {L'C', L'С'}, {L'E', L'Е'},
+        {L'H', L'Н'}, {L'K', L'К'}, {L'M', L'М'}, {L'O', L'О'},
+        {L'P', L'Р'}, {L'T', L'Т'}, {L'X', L'Х'}, {L'Y', L'У'},
+
+        // Строчные латинские
+        {L'a', L'а'}, {L'b', L'в'}, {L'c', L'с'}, {L'e', L'е'},
+        {L'o', L'о'}, {L'p', L'р'}, {L'x', L'х'}, {L'y', L'у'},
+
+        // Расширенная латиница: буквы соседних алфавитов,
+        // начертательно близкие к кириллице
+        {L'i', L'і'}, // i (U+0069)  -> і  (U+0456, укр.)
+        {L's', L'ѕ'}, // s (U+0073)  -> ѕ  (U+0455, макед.)
+        {L'j', L'ј'}, // j (U+006A)  -> ј  (U+0458, серб.)
+        {L'S', L'Ѕ'}, // S (U+0053)  -> Ѕ  (U+0405)
+        {L'J', L'Ј'}  // J (U+004A)  -> Ј  (U+0408)
+    };
+    return table;
+}
+
+// Возвращает кириллического двойника, если ch — латинская
+// буква, визуально похожая на кириллицу. Иначе 0.
+wxUChar GetCyrillicTwin(const wxUChar& ch)
+{
+    const auto& table = GetTable();
+    auto it = table.find(ch);
+    return it == table.end() ? wxUChar(0) : it->second;
+}
+
+
 // ======================= ТАБЛИЦА ГОМОГЛИФОВ ========================
 const std::unordered_map<wxUChar, wxUChar>& Homoglyphs()
 {
@@ -338,6 +373,9 @@ Result Scan(const wxString& text)
 bool isCyrillicChar(wxChar c) {
     return (( (c >= 0x0410 && c <= 0x042F) || c == 0x0401 || (c >= 0x0430 && c <= 0x044F) || c == 0x0451) );
 }
+bool isLatinChar(wxChar c) {
+    return ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'));
+}
 wxString checktoHtml(wxString &checktxt,bool testmode,int opt,int &errormask) {
     wxString lstr;
     wxString fmt="<span style=\"background-color:%s\">%s</span>";
@@ -361,60 +399,82 @@ wxString checktoHtml(wxString &checktxt,bool testmode,int opt,int &errormask) {
     bool is_para=opt & OPT_PARA_LINE_SEP_CHAR;
     bool is_inv=opt & OPT_INVISIBLE_CHAR;
     bool is_latin=false;
-    bool is_cyr=false;
+    int latin_char_count=0,ru_char_count=0;
+    int sz=(int)checktxt.Length();
     wxChar g;
-    for(int i=0; i<(int)checktxt.Length(); i++) {
+    for(int i=0; i<sz; i++) {
         if (testmode && i>=LimitCheckLength) break;
         wxChar c = checktxt[i];
+        if (is_hom || is_ru_en) {
+            // будем проверять слова
+            if (isLatinChar(c)) {
+                latin_char_count++;
+                if (sz!=(i+1)) continue;  // Вся строка это одно слово и нужно обработать его
+                i++;
+            } else if (isCyrillicChar(c)) {
+                ru_char_count++;
+                if (sz!=(i+1)) continue;
+                i++;
+            }
+            // no word char
+            flush_accum();
+            int allchar=latin_char_count+ru_char_count;
+            if (latin_char_count>ru_char_count) is_latin=true; else is_latin=false;
+            if (allchar>0) {
+                prev = Spoof::colors::no_used;
+                while (allchar>0) {
+                    g=checktxt[i-allchar];
+                    allchar--;
+                    if (is_latin) {
+                        // это строка с латинскими буквами значит отмечаем кириллицу
+                        bool iss=false;
+                        if ((is_ru_en && isCyrillicChar(g))) {errormask|=OPT_RU_EN_CONFUSABLE; iss=true;}
+                        bool is_h=false;
+                        if (is_hom && Spoof::AsciiFor(g) != 0) {errormask|=OPT_HOMOGLYPHS_CHAR; is_h=true;}
+                        if (is_h || iss) {
+                           if (prev != Spoof::colors::homoglyphs) {
+                                flush_accum();
+                                prev = Spoof::colors::homoglyphs;
+                           }
+                                accum << g;
+                                continue;
+                        }
+                    } else {
+                        // это строка с кириллицей значит отмечаем литиницу
+                        bool iss=false;
+                        if ((is_ru_en && isLatinChar(g))) {errormask|=OPT_RU_EN_CONFUSABLE; iss=true;}
+                        bool is_h=false;
+                        if (is_hom && GetCyrillicTwin(g) != 0) {errormask|=OPT_HOMOGLYPHS_CHAR; is_h=true;}
+                        if (is_h || iss) {
+                           if (prev != Spoof::colors::homoglyphs) {
+                                flush_accum();
+                                prev = Spoof::colors::homoglyphs;
+                           }
+                                accum << g;
+                                continue;
+                        }
+                    }
+                    flush_accum(g);
+                }
+                flush_accum();
+                latin_char_count=0;ru_char_count=0;
+            }
+            if (sz==(i)) break;
+        }
         // HTML-символы и пробелы всегда прерывают текущую группу
-        if (c == '<') { is_cyr=false;is_latin=false;flush_accum("&lt;"); continue; }
-        if (c == '>') { is_cyr=false;is_latin=false;flush_accum("&gt;"); continue; }
-        if (c == '&') { is_cyr=false;is_latin=false;flush_accum("&amp;");continue; }
-        if (c == ' ') { is_cyr=false;is_latin=false;flush_accum("&nbsp;"); continue; }
+        if (c == '<') { flush_accum("&lt;"); continue; }
+        if (c == '>') { flush_accum("&gt;"); continue; }
+        if (c == '&') { flush_accum("&amp;");continue; }
+        if (c == ' ') { flush_accum("&nbsp;"); continue; }
         if (c < 0x20) {
                 if (is_ctrl) errormask|=OPT_CONTROL_CHAR;
                 if (c==0x08 || c=='\r') continue;
+                flush_accum();
                 if (c=='\n') flush_accum("<br>");
                     else flush_accum(c);
                 continue;
         }
-
-        // Обычные ASCII-символы также прерывают группу
-        if (c < 0x80) {
-             if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) 
-                    {is_latin=true;}
-                else {
-                    is_cyr=false;is_latin=false;
-                }
-        }
-        bool is_tmp=isCyrillicChar(c);
-        if (is_latin &&is_ru_en) {
-            flush_accum();
-            if (is_tmp) {   // en->ru
-                accum=c;
-                is_cyr=true;
-                is_latin=false;
-                prev = Spoof::colors::homoglyphs;
-                flush_accum();
-                errormask|=OPT_RU_EN_CONFUSABLE;
-                continue;
-            }
-        }
-        // 
         if ((c == 0x2028 || c == 0x2029)&& is_para) { errormask|=OPT_PARA_LINE_SEP_CHAR;  flush_accum(c);continue;}
-        
-        if (is_tmp) is_cyr=true;
-        if (is_cyr &&(is_ru_en)) { //ru->en
-            flush_accum();
-            if (is_latin) {
-                accum=c;
-                is_cyr=false;
-                prev = Spoof::colors::homoglyphs;
-                flush_accum();
-                errormask|=OPT_RU_EN_CONFUSABLE;
-                continue;
-            }
-        }
         // Определяем тип текущего символа
         enum Spoof::colors current_color = Spoof::colors::no_used;
         if ((c == 0x00A0 || c == 0x202F || c == 0x2007 || c == 0x2009) && is_nb) {
@@ -423,15 +483,10 @@ wxString checktoHtml(wxString &checktxt,bool testmode,int opt,int &errormask) {
         } else if (Spoof::IsInvisible(c) && is_inv) {
             current_color = Spoof::colors::Invisible;
             errormask|=OPT_INVISIBLE_CHAR;
-        } else if ((g=Spoof::AsciiFor(c)) != 0 && is_hom) {
-            if (!is_latin && is_cyr && g>='A') {
-                // пропустим слова без латиницы
-            } else {
+        } else if ((Spoof::AsciiFor(c)) != 0 && is_hom) {
                 current_color = Spoof::colors::homoglyphs;
                 errormask|=OPT_HOMOGLYPHS_CHAR;
-            }
         }
-
         // Если символ требует форматирования
         if (current_color != Spoof::colors::no_used) {
             if (current_color == prev) {
