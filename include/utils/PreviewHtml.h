@@ -106,6 +106,6 @@ private:
     wxString fname;
     int fsize;
     int checkstringlen=0;
-    u_int32_t opt;
+    uint32_t opt;
 };
 

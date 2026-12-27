@@ -1004,6 +1004,7 @@
     <ClInclude Include="include\utils\favourites.h" />
     <ClInclude Include="include\utils\macros.h" />
     <ClInclude Include="include\utils\misc.h" />
+    <ClInclude Include="include\utils\strcheck.h" />
     <ClInclude Include="include\utils\mdhtml.h" />
     <ClInclude Include="include\utils\chatclient.h" />
     <ClInclude Include="include\utils\pgconfig.h" />

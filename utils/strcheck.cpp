@@ -383,14 +383,13 @@ wxString checktoHtml(wxString &checktxt,bool testmode,int opt,int &errormask) {
     errormask=0;
     enum Spoof::colors prev=Spoof::colors::no_used;
     // Вспомогательная лямбда для сброса накопленной группы в итоговую строку
-    auto flush_accum = [&](wxString simple = wxEmptyString) {
+    auto flush_accum = [&]() {
         if (testmode) return;
         if (!accum.IsEmpty()) {
             lstr += wxString::Format(fmt, Spoof::getbgcolor(prev), accum);
             accum.Clear();
             prev = Spoof::colors::no_used;
         }
-        if (!simple.IsEmpty()) lstr+=simple;
     };
     bool is_ru_en=opt & OPT_RU_EN_CONFUSABLE;
     bool is_ctrl=opt & OPT_CONTROL_CHAR;
@@ -402,25 +401,35 @@ wxString checktoHtml(wxString &checktxt,bool testmode,int opt,int &errormask) {
     int latin_char_count=0,ru_char_count=0;
     int sz=(int)checktxt.Length();
     wxChar g;
-    for(int i=0; i<sz; i++) {
+    wxChar c;
+    auto it=checktxt.begin();
+    bool is_hom_ru = false, is_hom_en = false;
+#define ADDSTR(x) if (!testmode) lstr+=(x)
+    for(int i=0; i<sz; i++, ++it) {
         if (testmode && i>=LimitCheckLength) break;
-        wxChar c = checktxt[i];
+        //c = checktxt[i];
+        c = *it;
         if (is_hom || is_ru_en) {
             // будем проверять слова
             if (isLatinChar(c)) {
                 latin_char_count++;
+                if (testmode && !is_hom_ru && GetCyrillicTwin(c) != 0) is_hom_ru = true;
                 if (sz!=(i+1)) continue;  // Вся строка это одно слово и нужно обработать его
                 i++;
             } else if (isCyrillicChar(c)) {
                 ru_char_count++;
+                if (testmode && !is_hom_en && AsciiFor(c) != 0) is_hom_en = true;
                 if (sz!=(i+1)) continue;
                 i++;
             }
             // no word char
-            flush_accum();
             int allchar=latin_char_count+ru_char_count;
             if (latin_char_count>ru_char_count) is_latin=true; else is_latin=false;
-            if (allchar>0) {
+            if (testmode && latin_char_count && ru_char_count && (is_hom_en|| is_hom_ru)) {
+                errormask |= OPT_HOMOGLYPHS_CHAR;
+                is_hom = false;
+            }
+            if (!testmode && allchar>0) {
                 prev = Spoof::colors::no_used;
                 while (allchar>0) {
                     g=checktxt[i-allchar];
@@ -454,27 +463,27 @@ wxString checktoHtml(wxString &checktxt,bool testmode,int opt,int &errormask) {
                                 continue;
                         }
                     }
-                    flush_accum(g);
+                    flush_accum(); lstr += g;
                 }
                 flush_accum();
-                latin_char_count=0;ru_char_count=0;
             }
+            latin_char_count = 0; ru_char_count = 0; is_hom_ru = false, is_hom_en = false;
             if (sz==(i)) break;
         }
         // HTML-символы и пробелы всегда прерывают текущую группу
-        if (c == '<') { flush_accum("&lt;"); continue; }
-        if (c == '>') { flush_accum("&gt;"); continue; }
-        if (c == '&') { flush_accum("&amp;");continue; }
-        if (c == ' ') { flush_accum("&nbsp;"); continue; }
+        if (c == '<') { flush_accum(); ADDSTR("&lt;"); continue; }
+        if (c == '>') { flush_accum(); ADDSTR("&gt;"); continue; }
+        if (c == '&') { flush_accum(); ADDSTR("&amp;"); continue; }
+        if (c == ' ') { flush_accum(); ADDSTR("&nbsp;"); continue; }
         if (c < 0x20) {
                 if (is_ctrl) errormask|=OPT_CONTROL_CHAR;
                 if (c==0x08 || c=='\r') continue;
                 flush_accum();
-                if (c=='\n') flush_accum("<br>");
-                    else flush_accum(c);
+                if (c == '\n') { flush_accum(); ADDSTR("<br>");}
+                        else { flush_accum(); ADDSTR(c); }
                 continue;
         }
-        if ((c == 0x2028 || c == 0x2029)&& is_para) { errormask|=OPT_PARA_LINE_SEP_CHAR;  flush_accum(c);continue;}
+        if ((c == 0x2028 || c == 0x2029)&& is_para) { errormask|=OPT_PARA_LINE_SEP_CHAR;  flush_accum(); ADDSTR(c); continue;}
         // Определяем тип текущего символа
         enum Spoof::colors current_color = Spoof::colors::no_used;
         if ((c == 0x00A0 || c == 0x202F || c == 0x2007 || c == 0x2009) && is_nb) {
@@ -498,7 +507,7 @@ wxString checktoHtml(wxString &checktxt,bool testmode,int opt,int &errormask) {
             }
         } else {
             // Обычный Unicode-символ сбрасывает группу
-            flush_accum(c);
+            flush_accum(); ADDSTR(c);
         }
     }
     // Сбрасываем остаток после окончания цикла
@@ -507,6 +516,7 @@ wxString checktoHtml(wxString &checktxt,bool testmode,int opt,int &errormask) {
         if (errormask) lstr="1";
     }
     return lstr;
+#undef ADDSTR
 }
 
 // ========================= ОЧИСТКА =================================
@@ -585,7 +595,7 @@ auto setdef = [&](const wxString n, const wxString def)
             LimitCheckLength = 16384;
             opt["limitCheckLength"]=LimitCheckLength;
             ischange=true;
-        } else 
+        } else
             LimitCheckLength = opt["limitCheckLength"].AsInt();
         wxString defc=setdef("colorMarker","#ffa600");
         if (nodename=="PreviewOptions") ischange=false;
@@ -612,7 +622,7 @@ auto setdef = [&](const wxString n, const wxString def)
                         else
                             color= cl.IsEmpty() ? defcolor: cl;
                 if (lastopt==0) defcolor=color;
-                    else 
+                    else
                         coloropt[lastopt]=color;
             }
             uint32_t a=0;
