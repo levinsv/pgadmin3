@@ -403,7 +403,7 @@ wxString checktoHtml(wxString &checktxt,bool testmode,int opt,int &errormask) {
     wxChar g;
     wxChar c;
     auto it=checktxt.begin();
-    bool is_hom_ru = false, is_hom_en = false;
+    int c_hom_ru = 0, c_hom_en = 0;
 #define ADDSTR(x) if (!testmode) lstr+=(x)
     for(int i=0; i<sz; i++, ++it) {
         if (testmode && i>=LimitCheckLength) break;
@@ -413,23 +413,26 @@ wxString checktoHtml(wxString &checktxt,bool testmode,int opt,int &errormask) {
             // будем проверять слова
             if (isLatinChar(c)) {
                 latin_char_count++;
-                if (testmode && !is_hom_ru && GetCyrillicTwin(c) != 0) is_hom_ru = true;
+                if (testmode && c_hom_ru==0 && GetCyrillicTwin(c) != 0) c_hom_ru++;
                 if (sz!=(i+1)) continue;  // Вся строка это одно слово и нужно обработать его
                 i++;
             } else if (isCyrillicChar(c)) {
                 ru_char_count++;
-                if (testmode && !is_hom_en && AsciiFor(c) != 0) is_hom_en = true;
+                if (testmode && c_hom_en==0 && AsciiFor(c) != 0) c_hom_en++;
                 if (sz!=(i+1)) continue;
                 i++;
             }
             // no word char
             int allchar=latin_char_count+ru_char_count;
             if (latin_char_count>ru_char_count) is_latin=true; else is_latin=false;
-            if (testmode && latin_char_count && ru_char_count && (is_hom_en|| is_hom_ru)) {
-                errormask |= OPT_HOMOGLYPHS_CHAR;
-                is_hom = false;
+            if (testmode && latin_char_count && ru_char_count && (c_hom_en|| c_hom_ru||is_ru_en)) {
+                if ((is_latin && c_hom_en)||(!is_latin && c_hom_ru)||is_ru_en ) {
+                    errormask |= OPT_HOMOGLYPHS_CHAR;
+                    is_hom = false;is_ru_en=false;
+                }
             }
             if (!testmode && allchar>0) {
+                flush_accum();
                 prev = Spoof::colors::no_used;
                 while (allchar>0) {
                     g=checktxt[i-allchar];
@@ -467,7 +470,7 @@ wxString checktoHtml(wxString &checktxt,bool testmode,int opt,int &errormask) {
                 }
                 flush_accum();
             }
-            latin_char_count = 0; ru_char_count = 0; is_hom_ru = false, is_hom_en = false;
+            latin_char_count = 0; ru_char_count = 0; c_hom_ru = 0; c_hom_en = 0;
             if (sz==(i)) break;
         }
         // HTML-символы и пробелы всегда прерывают текущую группу
@@ -496,6 +499,7 @@ wxString checktoHtml(wxString &checktxt,bool testmode,int opt,int &errormask) {
                 current_color = Spoof::colors::homoglyphs;
                 errormask|=OPT_HOMOGLYPHS_CHAR;
         }
+        if (testmode) continue;
         // Если символ требует форматирования
         if (current_color != Spoof::colors::no_used) {
             if (current_color == prev) {
