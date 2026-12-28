@@ -79,27 +79,27 @@ ctlSQLGrid::ctlSQLGrid(wxWindow* parent, wxWindowID id, const wxPoint& pos, cons
     wxJSONValue opt(wxJSONType::wxJSONTYPE_OBJECT);
     wxString scol;
     if (isDark()) {
-        scol="#616800ff";
+        scol="#616800";
         def["colorWithNewLine"]=scol;
-        scol="#085f00ff";
+        scol="#085f00";
         def["colorOdd"]=scol;
-        scol="#013a01ff";
+        scol="#013a01";
         def["colorPlanRow"]=scol;
-        scol="#968c00ff";
+        scol="#968c00";
         def["colorPlanNode"]=scol;
-        scol="#47348bff";
+        scol="#47348b";
         def["colorPlanNodeCollapse"]=scol;
     } else
     {
         scol="#EFE4B0";
         def["colorWithNewLine"]=scol;
-        scol="#e0ffe0ff";
+        scol="#e0ffe0";
         def["colorOdd"]=scol;
-        scol="#e0ffe0ff";
+        scol="#e0ffe0";
         def["colorPlanRow"]=scol;
-        scol="#f8f082ff";
+        scol="#f8f082";
         def["colorPlanNode"]=scol;
-        scol="#c8bfe8ff";
+        scol="#c8bfe8";
         def["colorPlanNodeCollapse"]=scol;
 
     }
@@ -121,7 +121,7 @@ ctlSQLGrid::ctlSQLGrid(wxWindow* parent, wxWindowID id, const wxPoint& pos, cons
         rowsoddcount = opt["rowsOddCount"].AsInt();
         wxString c5=opt["colorWithNewLine"].AsString();
         wxColour cl5(c5);
-        if (!cl5.IsOk()) {opt["colorWithNewLine"] = def["colorWithNewLine"]; ischange=true;}
+        if ((!cl5.IsOk() && !c5.IsEmpty()) || c5=="null") {opt["colorWithNewLine"] = wxString(""); ischange=true;}
         c5=opt["colorOdd"].AsString();
         cl5=c5;
         if (!cl5.IsOk()) {opt["colorOdd"] = def["colorOdd"]; ischange=true;}
@@ -1417,12 +1417,17 @@ retry:
             }
             else
             {
+                wxBrush bg;
                 if ((sPos = text.Find(wxT('\n'))) != wxNOT_FOUND) {
-                    dc.SetBrush(*wxTheBrushList->FindOrCreateBrush(clrwithnewline));
+                    if (clrwithnewline.IsOk()) {
+                        bg=*wxTheBrushList->FindOrCreateBrush(clrwithnewline);
+                    } else 
+                        bg=*wxTheBrushList->FindOrCreateBrush(attr.GetBackgroundColour());
                     multiline = true;
                 }
                 else
-                    dc.SetBrush(*wxTheBrushList->FindOrCreateBrush(attr.GetBackgroundColour()));
+                    bg=*wxTheBrushList->FindOrCreateBrush(attr.GetBackgroundColour());
+                dc.SetBrush(bg);
             }
             // replace \t to u+2192
             wxUniChar cc = 8594;

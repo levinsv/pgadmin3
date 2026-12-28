@@ -1191,7 +1191,7 @@ wxString ctlSQLResult::SetFilter(int row,int col,bool reverse)
 				size_t i=0;
 				int ncols = GetNumberCols();
 				for (size_t cellnum : keys) {
-					int r = cellnum / ncols;
+					size_t r = cellnum / ncols;
 					if (r<i) continue; // другая ячейка в уже обработаной строке.
 					while (i<r) {HideRow(i++); hide++;} // скрываем все строки подряд без маркеров
 					i++; // строка с маркером обработана, проверяем следующую
