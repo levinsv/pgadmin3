@@ -59,6 +59,7 @@ void ctlTreeJSON::OnChar(wxKeyEvent& event) {
   <p><b>Insert</b> - copy select node</p>
   <p><b>Delete</b> - delete select node</p>
   <p><b>Ctrl-Z</b> - Return source context node.</p>
+  <p><b>Ctrl-F1</b> - HTML help for the selected node, if HTML help exists(docs/RU_ru catalog). ctlSQLGrid nodes are supported.</p>
 )";
 		wxString label=GetItemText(id);
 		wxPathList stdPaths;

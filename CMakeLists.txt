@@ -140,6 +140,8 @@ install(TARGETS ${PROJECT_NAME} RUNTIME DESTINATION bin)
 install(DIRECTORY pkg/i18n/ DESTINATION share/${PROJECT_NAME}/i18n PATTERN "*.po" EXCLUDE)
 #Иконки в svg
 install(DIRECTORY pkg/svg/ DESTINATION share/${PROJECT_NAME}/svg)
+#документация
+install(DIRECTORY pkg/docs/ DESTINATION share/${PROJECT_NAME}/docs)
 #Две стандартные цветовые темы 
 install(DIRECTORY pkg/themes/ DESTINATION share/${PROJECT_NAME}/themes)
 install(FILES include/images/pgadmin3.svg DESTINATION share/icons)
